@@ -164,7 +164,27 @@ const typeConfig = {
 } satisfies ChartConfig
 const monthlyConfig = { total: { label: 'Total de comisiones', color: 'var(--chart-1)' } } satisfies ChartConfig
 
+const vertexSales = [
+  { product: 'Consultoría ERP – Fase I', vertex: 'Consultoría y Tecnología', classification: 'Dentro del vértice', salesCount: 18, amount: 284500, area: 'Comercial', line: 'Consultoría', beneficiary: 'María F. Ruiz', commissionType: 'Renovación', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
+  { product: 'Licencia SaaS Atenas Cloud', vertex: 'Tecnología', classification: 'Dentro del vértice', salesCount: 12, amount: 198240, area: 'Operaciones', line: 'Venta Nueva', beneficiary: 'Carlos Mendoza', commissionType: 'Venta Nueva', commissionStatus: 'GENERADA', period: 'Julio 2026' },
+  { product: 'Soporte y Mantenimiento Anual', vertex: 'Tecnología', classification: 'Dentro del vértice', salesCount: 9, amount: 156800, area: 'Servicio', line: 'On Hand', beneficiary: 'Ana S. Torres', commissionType: 'On Hand', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
+  { product: 'Auditoría Fiscal Preventiva', vertex: 'Asesoría Tributaria', classification: 'Fuera del vértice', salesCount: 4, amount: 94120, area: 'Comercial', line: 'Gerencial', beneficiary: 'Luis Ramírez', commissionType: 'Gerencial', commissionStatus: 'NO_PAGADERA', period: 'Julio 2026' },
+  { product: 'Capacitación In-Company', vertex: 'Formación Corporativa', classification: 'Dentro del vértice', salesCount: 6, amount: 72900, area: 'Marketing', line: 'Geomarketing', beneficiary: 'María F. Ruiz', commissionType: 'Geomarketing', commissionStatus: 'ANULADA', period: 'Julio 2026' },
+  { product: 'Outsourcing Contable Mensual', vertex: 'Servicios Contables', classification: 'Fuera del vértice', salesCount: 8, amount: 112400, area: 'Finanzas', line: 'Consultoría', beneficiary: 'Ana S. Torres', commissionType: 'Renovación', commissionStatus: 'PAGADA', period: 'Julio 2026' },
+]
+
+const vertexPotRows = [
+  { beneficiary: 'María F. Ruiz', amount: 42800, area: 'Comercial', line: 'Consultoría', commissionType: 'Renovación', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
+  { beneficiary: 'Carlos Mendoza', amount: 31500, area: 'Operaciones', line: 'Venta Nueva', commissionType: 'Venta Nueva', commissionStatus: 'GENERADA', period: 'Julio 2026' },
+  { beneficiary: 'Ana S. Torres', amount: 18750, area: 'Servicio', line: 'On Hand', commissionType: 'On Hand', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
+]
+
+const vertexColors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
+const USD_TO_BS_REFERENCE_RATE = 36.5
 const formatMoney = (value: number) => `$${value.toLocaleString('en-US')}`
+const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency === 'USD'
+  ? `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  : `Bs. ${(value * USD_TO_BS_REFERENCE_RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 function SelectFilter({ label, value, options, onChange }: SelectFilterProps) {
   return (
@@ -288,7 +308,8 @@ function CommissionTooltip({
 
 export default function GerencialCommissionView() {
   const [filters, setFilters] = useState<DashboardFilters>({ period: 'Julio 2026', area: 'Todas', line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
-  const [view, setView] = useState<'control' | 'analysis'>('control')
+  const [view, setView] = useState<'control' | 'analysis' | 'vertex-sales'>('control')
+  const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
   const [exceptionSearch, setExceptionSearch] = useState('')
   const [exceptionPriority, setExceptionPriority] = useState('Todas')
@@ -353,6 +374,28 @@ export default function GerencialCommissionView() {
   ))
   const sortedImpactRows = [...filteredImpactRows].sort((a, b) => analyticsSort.impact === 'amount' ? b.amount - a.amount : a.name.localeCompare(b.name, 'es'))
   const filteredImpactTotal = filteredImpactRows.reduce((total, row) => total + row.amount, 0)
+  const filteredVertexSales = vertexSales.filter((row) => (
+    (filters.period === 'Todos' || row.period === filters.period)
+    && (filters.area === 'Todas' || row.area === filters.area)
+    && (filters.line === 'Todos' || row.line === filters.line)
+    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (filters.type === 'Todos' || row.commissionType === filters.type)
+    && (filters.status === 'Todos' || row.commissionStatus === filters.status)
+  ))
+  const vertexDistribution = Array.from(new Set(filteredVertexSales.map((row) => row.vertex))).map((name, index) => ({
+    name,
+    amount: filteredVertexSales.filter((row) => row.vertex === name).reduce((total, row) => total + row.amount, 0),
+    fill: vertexColors[index % vertexColors.length],
+  }))
+  const vertexSalesTotal = filteredVertexSales.reduce((total, row) => total + row.amount, 0)
+  const filteredVertexPotRows = vertexPotRows.filter((row) => (
+    (filters.period === 'Todos' || row.period === filters.period)
+    && (filters.area === 'Todas' || row.area === filters.area)
+    && (filters.line === 'Todos' || row.line === filters.line)
+    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (filters.type === 'Todos' || row.commissionType === filters.type)
+    && (filters.status === 'Todos' || row.commissionStatus === filters.status)
+  ))
   const formattedFilterContext = (value: string) => value === 'Todos' || value === 'Todas' ? 'Todos' : value
 
   const setFilter = (key: keyof DashboardFilters, value: string) => setFilters((current) => ({ ...current, [key]: value }))
@@ -411,6 +454,9 @@ export default function GerencialCommissionView() {
         </button>
         <button type="button" role="tab" aria-selected={view === 'analysis'} onClick={() => setView('analysis')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'analysis' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
           <Activity aria-hidden="true" className="size-4" /> Análisis y Trazabilidad
+        </button>
+        <button type="button" role="tab" aria-selected={view === 'vertex-sales'} onClick={() => setView('vertex-sales')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'vertex-sales' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+          <BarChart3 aria-hidden="true" className="size-4" /> Ventas netas por vértice
         </button>
       </div>
 
@@ -481,7 +527,7 @@ export default function GerencialCommissionView() {
             </section>
           </div>
         </div>
-      ) : (
+      ) : view === 'analysis' ? (
         <div role="tabpanel" className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <ChartCard title="Comisiones por Beneficiario" filters={filters} rows={sortedBeneficiaryData} sortMode={analyticsSort.beneficiary} onSort={(mode) => setAnalyticsSortMode('beneficiary', mode)} exportData={exportBeneficiaries} filename="beneficiarios.csv">
@@ -597,6 +643,69 @@ export default function GerencialCommissionView() {
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-[10px] text-slate-500"><span>Mostrando {filteredTableRows.length ? 1 : 0}–{filteredTableRows.length} de 968 registros</span><div className="flex items-center gap-1"><button type="button" disabled aria-label="Página anterior" className="grid size-7 place-items-center rounded-md text-slate-300"><ChevronLeft className="size-4" /></button><span className="grid size-7 place-items-center rounded-md bg-indigo-50 font-semibold text-[#1e2b58]">1</span><button type="button" aria-label="Página siguiente" className="grid size-7 place-items-center rounded-md text-slate-500 hover:bg-slate-50"><ChevronRight className="size-4" /></button></div></div>
           </section>
+        </div>
+      ) : (
+        <div role="tabpanel" className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Moneda de visualización</h2>
+              <p className="mt-1 text-[11px] text-slate-500">Conversión referencial: 1 USD = Bs. {USD_TO_BS_REFERENCE_RATE.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</p>
+            </div>
+            <div role="group" aria-label="Seleccionar moneda" className="inline-flex w-fit rounded-lg border border-slate-200 bg-slate-50 p-1">
+              {(['USD', 'Bs.'] as const).map((currency) => <button key={currency} type="button" aria-pressed={salesCurrency === currency} onClick={() => setSalesCurrency(currency)} className={`min-w-16 rounded-md px-3 py-2 text-xs font-semibold transition ${salesCurrency === currency ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{currency}</button>)}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <section aria-labelledby="vertex-distribution-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 xl:col-span-2">
+              <div className="mb-2"><h2 id="vertex-distribution-title" className="text-sm font-bold text-slate-900">Distribución de ventas por vértice</h2><p className="mt-1 text-[11px] text-slate-500">Ventas netas · {formattedFilterContext(filters.period)}</p></div>
+              {vertexDistribution.length > 0 ? <>
+                <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(190px,1fr)]">
+                  <div className="relative">
+                    <ChartContainer config={{}} className="h-[230px] w-full aspect-auto">
+                      <PieChart>
+                        <Pie data={vertexDistribution} dataKey="amount" nameKey="name" innerRadius={62} outerRadius={90} paddingAngle={2} strokeWidth={0}>
+                          {vertexDistribution.map((item) => <Cell key={item.name} fill={item.fill} />)}
+                        </Pie>
+                        <Tooltip content={<ChartTooltipContent formatter={(value) => formatVertexMoney(Number(value), salesCurrency)} />} />
+                      </PieChart>
+                    </ChartContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <strong className="text-base font-bold tabular-nums text-slate-900">{formatVertexMoney(vertexSalesTotal, salesCurrency)}</strong>
+                      <span className="text-[10px] text-slate-500">Ventas netas</span>
+                    </div>
+                  </div>
+                  <ul aria-label="Leyenda de ventas por vértice" className="flex flex-col gap-3">
+                    {vertexDistribution.map((item) => <li key={item.name} className="flex min-w-0 items-start gap-2.5">
+                      <span aria-hidden="true" className="mt-1 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.fill }} />
+                      <span className="min-w-0 flex-1"><span className="block text-xs font-medium leading-5 text-slate-700">{item.name}</span><span className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 text-[11px]"><strong className="tabular-nums text-slate-900">{formatVertexMoney(item.amount, salesCurrency)}</strong><span className="tabular-nums text-slate-500">{vertexSalesTotal ? `${(item.amount / vertexSalesTotal * 100).toFixed(1)}%` : '0.0%'}</span></span></span>
+                    </li>)}
+                  </ul>
+                </div>
+              </> : <p className="py-14 text-center text-xs text-slate-500">No hay ventas para los filtros seleccionados.</p>}
+            </section>
+
+            <section aria-labelledby="vertex-products-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+              <div className="border-b border-slate-100 px-4 py-4 md:px-5"><h2 id="vertex-products-title" className="text-sm font-bold text-slate-900">Productos dentro y fuera de vértice</h2><p className="mt-1 text-[11px] text-slate-500">Clasificación de productos y monto neto vendido</p></div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[620px] border-collapse text-left">
+                  <thead className="bg-slate-50/70"><tr>{['Producto concreto', 'Clasificación', 'Ventas', `Venta · ${salesCurrency}`].map((heading) => <th key={heading} className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 last:text-right md:px-5">{heading}</th>)}</tr></thead>
+                  <tbody>{filteredVertexSales.map((row) => <tr key={row.product} className="border-t border-slate-100 hover:bg-slate-50/60"><td className="px-4 py-3.5 text-xs font-semibold text-slate-800 md:px-5">{row.product}</td><td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${row.classification === 'Dentro del vértice' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{row.classification}</span></td><td className="px-4 py-3.5 text-xs tabular-nums text-slate-600">{row.salesCount}</td><td className="px-4 py-3.5 text-right text-xs font-semibold tabular-nums text-slate-900 md:px-5">{formatVertexMoney(row.amount, salesCurrency)}</td></tr>)}</tbody>
+                </table>
+                {filteredVertexSales.length === 0 && <p className="px-4 py-8 text-center text-xs text-slate-500">No hay productos para los filtros seleccionados.</p>}
+              </div>
+            </section>
+
+            <section aria-labelledby="vertex-pot-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+              <div className="border-b border-slate-100 px-4 py-4 md:px-5"><h2 id="vertex-pot-title" className="text-sm font-bold text-slate-900">Distribución del Pote CI</h2><p className="mt-1 text-[11px] text-slate-500">Montos distribuidos según los filtros seleccionados</p></div>
+              {filteredVertexPotRows.length > 0 ? <div className="overflow-x-auto">
+                <table className="w-full min-w-[440px] border-collapse text-left">
+                  <thead className="bg-slate-50/70"><tr><th className="px-4 py-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 md:px-5">Beneficiario</th><th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-slate-500 md:px-5">Pote distribuido · {salesCurrency}</th></tr></thead>
+                  <tbody>{filteredVertexPotRows.map((row) => <tr key={row.beneficiary} className="border-t border-slate-100 hover:bg-slate-50/60"><td className="px-4 py-3.5 text-xs font-medium text-slate-700 md:px-5">{row.beneficiary}</td><td className="px-4 py-3.5 text-right text-xs font-semibold tabular-nums text-slate-900 md:px-5">{formatVertexMoney(row.amount, salesCurrency)}</td></tr>)}</tbody>
+                </table>
+              </div> : <p className="px-4 py-10 text-center text-xs text-slate-500">No hay distribución del Pote CI para los filtros seleccionados.</p>}
+            </section>
+          </div>
         </div>
       )}
 
