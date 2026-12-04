@@ -452,11 +452,11 @@ export default function GerencialCommissionView() {
         <button type="button" role="tab" aria-selected={view === 'control'} onClick={() => setView('control')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'control' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
           <Grid2X2 aria-hidden="true" className="size-4" /> Control General del Cierre
         </button>
-        <button type="button" role="tab" aria-selected={view === 'analysis'} onClick={() => setView('analysis')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'analysis' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
-          <Activity aria-hidden="true" className="size-4" /> Análisis y Trazabilidad
-        </button>
         <button type="button" role="tab" aria-selected={view === 'vertex-sales'} onClick={() => setView('vertex-sales')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'vertex-sales' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
           <BarChart3 aria-hidden="true" className="size-4" /> Ventas netas por vértice
+        </button>
+        <button type="button" role="tab" aria-selected={view === 'analysis'} onClick={() => setView('analysis')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'analysis' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+          <Activity aria-hidden="true" className="size-4" /> Análisis y Trazabilidad
         </button>
       </div>
 
