@@ -563,32 +563,32 @@ export default function GerencialCommissionView() {
           </div>
 
           <section aria-labelledby="hierarchy-performance-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-            <div className="mb-4">
+            <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <h2 id="hierarchy-performance-title" className="text-sm font-bold text-slate-900">Desempeño por jerarquía</h2>
-            </div>
 
-            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {([
-                { key: 'manager', label: 'Gerente', field: 'manager' },
-                { key: 'leader', label: 'Líder', field: 'leader' },
-                { key: 'executive', label: 'Ejecutivo', field: 'executive' },
-              ] as const).map(({ key, label, field }) => (
-                <label key={key} className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 text-xs font-medium text-slate-500">{label}</span>
-                  <span className="relative">
-                    <select id={`hierarchy-${key}`} aria-label={label} value={hierarchyFilters[key]} onChange={(event) => setHierarchyFilter(key, event.target.value)} className="h-8 min-w-[150px] max-w-[180px] appearance-none rounded-lg border border-slate-200 bg-white px-2.5 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100">
-                      <option value="Todos">Todos</option>
-                      {Array.from(new Set(hierarchyRows.map((row) => row[field]))).map((name) => <option key={name} value={name}>{name}</option>)}
-                    </select>
-                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-2 size-4 text-slate-400" />
-                  </span>
-                </label>
-              ))}
-              {Object.values(hierarchyFilters).some((value) => value !== 'Todos') && (
-                <button type="button" onClick={() => { setHierarchyFilters({ manager: 'Todos', leader: 'Todos', executive: 'Todos' }); setHierarchyPage(0) }} className="h-8 rounded-md px-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
-                  Limpiar
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {([
+                  { key: 'manager', label: 'Gerente', field: 'manager' },
+                  { key: 'leader', label: 'Líder', field: 'leader' },
+                  { key: 'executive', label: 'Ejecutivo', field: 'executive' },
+                ] as const).map(({ key, label, field }) => (
+                  <label key={key} className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 text-xs font-medium text-slate-500">{label}</span>
+                    <span className="relative">
+                      <select id={`hierarchy-${key}`} aria-label={label} value={hierarchyFilters[key]} onChange={(event) => setHierarchyFilter(key, event.target.value)} className="h-8 min-w-[150px] max-w-[180px] appearance-none rounded-lg border border-slate-200 bg-white px-2.5 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100">
+                        <option value="Todos">Todos</option>
+                        {Array.from(new Set(hierarchyRows.map((row) => row[field]))).map((name) => <option key={name} value={name}>{name}</option>)}
+                      </select>
+                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-2 size-4 text-slate-400" />
+                    </span>
+                  </label>
+                ))}
+                {Object.values(hierarchyFilters).some((value) => value !== 'Todos') && (
+                  <button type="button" onClick={() => { setHierarchyFilters({ manager: 'Todos', leader: 'Todos', executive: 'Todos' }); setHierarchyPage(0) }} className="h-8 rounded-md px-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
+                    Limpiar
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="overflow-x-auto">
