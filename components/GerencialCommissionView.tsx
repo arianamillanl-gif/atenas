@@ -103,6 +103,18 @@ const closingProgress = [
   { label: 'Excluidas del cierre', count: '37', percent: 5.8, amount: '$165,842', color: '#94a3b8' },
 ]
 
+const hierarchyRows = [
+  { client: 'Nuciven - Sindoni', beneficiary: 'Ariana Manriquez', manager: 'Carlos Tovar', leader: 'Ariana Manriquez', executive: 'Maria Jose Hernández', roles: ['LÍDER', 'VENDEDOR'], sale: 125000, share: 10, collection: 'Conciliado' },
+  { client: 'Nuciven - Sindoni', beneficiary: 'Maria Jose Hernández', manager: 'Carlos Tovar', leader: 'Ariana Manriquez', executive: 'Maria Jose Hernández', roles: ['VENDEDOR'], sale: 98500, share: 20, collection: 'Conciliado' },
+  { client: 'Nuciven - Sindoni', beneficiary: 'Angela Alguacil', manager: 'Carlos Tovar', leader: 'Ariana Manriquez', executive: 'Angela Alguacil', roles: ['VENDEDOR'], sale: 73500, share: 70, collection: 'Pendiente' },
+  { client: 'Grupo Andino S.A.', beneficiary: 'Carlos Tovar', manager: 'Carlos Tovar', leader: 'Rafael Rojas', executive: 'Carlos Tovar', roles: ['GERENTE'], sale: 284500, share: 70, collection: 'Conciliado' },
+  { client: 'Grupo Andino S.A.', beneficiary: 'Rafael Rojas', manager: 'Carlos Tovar', leader: 'Rafael Rojas', executive: 'Rafael Rojas', roles: ['LÍDER'], sale: 284500, share: 20, collection: 'Conciliado' },
+  { client: 'Grupo Andino S.A.', beneficiary: 'Angela Alguacil', manager: 'Carlos Tovar', leader: 'Rafael Rojas', executive: 'Angela Alguacil', roles: ['VENDEDOR'], sale: 284500, share: 10, collection: 'Conciliado' },
+  { client: 'Inversiones Litoral', beneficiary: 'María Fernanda Ruiz', manager: 'Patricia Salas', leader: 'Ariana Manriquez', executive: 'María Fernanda Ruiz', roles: ['GERENTE', 'VENDEDOR'], sale: 198240, share: 70, collection: 'En revisión' },
+  { client: 'Inversiones Litoral', beneficiary: 'Ariana Manriquez', manager: 'Patricia Salas', leader: 'Ariana Manriquez', executive: 'Ariana Manriquez', roles: ['LÍDER'], sale: 198240, share: 20, collection: 'Conciliado' },
+  { client: 'Red Médica Nacional', beneficiary: 'Maria Jose Hernández', manager: 'Patricia Salas', leader: 'Rafael Rojas', executive: 'Maria Jose Hernández', roles: ['VENDEDOR'], sale: 156800, share: 10, collection: 'Pendiente' },
+]
+
 const beneficiaryData = [
   { name: 'María Fernanda Ruiz', area: 'Comercial', amount: 780400, commissionTypes: ['Renovación'], commissionStatuses: ['ACTIVADA'] },
   { name: 'Carlos Mendoza', area: 'Operaciones', amount: 624180, commissionTypes: ['Venta Nueva'], commissionStatuses: ['GENERADA'] },
@@ -317,6 +329,21 @@ export default function GerencialCommissionView() {
   const [tableSearch, setTableSearch] = useState('')
   const [tableFilter, setTableFilter] = useState('Todos')
   const [analyticsSort, setAnalyticsSort] = useState<Record<'beneficiary' | 'type' | 'area' | 'impact', AnalyticsSort>>({ beneficiary: 'amount', type: 'amount', area: 'amount', impact: 'amount' })
+  const [hierarchyFilters, setHierarchyFilters] = useState({ manager: 'Todos', leader: 'Todos', executive: 'Todos' })
+  const [hierarchyPage, setHierarchyPage] = useState(0)
+
+  const filteredHierarchyRows = useMemo(() => hierarchyRows.filter((row) => (
+    (hierarchyFilters.manager === 'Todos' || row.manager === hierarchyFilters.manager)
+    && (hierarchyFilters.leader === 'Todos' || row.leader === hierarchyFilters.leader)
+    && (hierarchyFilters.executive === 'Todos' || row.executive === hierarchyFilters.executive)
+  )), [hierarchyFilters])
+  const hierarchyPageSize = 6
+  const hierarchyPageCount = Math.max(1, Math.ceil(filteredHierarchyRows.length / hierarchyPageSize))
+  const visibleHierarchyRows = filteredHierarchyRows.slice(hierarchyPage * hierarchyPageSize, (hierarchyPage + 1) * hierarchyPageSize)
+  const setHierarchyFilter = (key: keyof typeof hierarchyFilters, value: string) => {
+    setHierarchyFilters((current) => ({ ...current, [key]: value }))
+    setHierarchyPage(0)
+  }
 
   const filteredExceptions = useMemo(() => exceptions.filter((item) => {
     const matchesPriority = exceptionPriority === 'Todas' || item.priority === exceptionPriority
@@ -534,6 +561,70 @@ export default function GerencialCommissionView() {
               </div>
             </section>
           </div>
+
+          <section aria-labelledby="hierarchy-performance-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+            <div className="mb-4">
+              <h2 id="hierarchy-performance-title" className="text-sm font-bold text-slate-900">Desempeño por jerarquía</h2>
+            </div>
+
+            <div className="mb-4 flex flex-wrap gap-3">
+              {([
+                { key: 'manager', label: 'Gerente', field: 'manager' },
+                { key: 'leader', label: 'Líder', field: 'leader' },
+                { key: 'executive', label: 'Ejecutivo', field: 'executive' },
+              ] as const).map(({ key, label, field }) => (
+                <label key={key} className="flex min-w-[10rem] flex-1 flex-col gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-600">{label}</span>
+                  <span className="relative">
+                    <select id={`hierarchy-${key}`} aria-label={label} value={hierarchyFilters[key]} onChange={(event) => setHierarchyFilter(key, event.target.value)} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100">
+                      <option value="Todos">Todos</option>
+                      {Array.from(new Set(hierarchyRows.map((row) => row[field]))).map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-4 text-slate-400" />
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[980px] text-xs">
+                <thead>
+                  <tr className="border-b border-slate-100 text-left text-[11px] font-semibold tracking-wider uppercase text-slate-400">
+                    <th scope="col" className="py-3 pr-4">Cliente</th>
+                    <th scope="col" className="py-3 pr-4">Beneficiario</th>
+                    <th scope="col" className="py-3 pr-4">Roles registrados</th>
+                    <th scope="col" className="py-3 pr-4 text-right">Venta asociada · USD</th>
+                    <th scope="col" className="py-3 pr-4 text-right">Reparto</th>
+                    <th scope="col" className="py-3 pr-4 text-right">Comisión · USD</th>
+                    <th scope="col" className="py-3 text-right">Cobranza</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleHierarchyRows.map((row, index) => (
+                    <tr key={`${row.client}-${row.beneficiary}-${index}`} className="border-b border-slate-100 last:border-0">
+                      <td className="py-3 pr-4 font-medium text-slate-700">{row.client}</td>
+                      <td className="py-3 pr-4 text-slate-600">{row.beneficiary}</td>
+                      <td className="py-3 pr-4"><div className="flex flex-wrap gap-1.5">{row.roles.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-600">{role}</span>)}</div></td>
+                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">{formatMoney(row.sale)}</td>
+                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">{row.share}%</td>
+                      <td className="py-3 pr-4 text-right font-semibold tabular-nums text-slate-800">{formatMoney(row.sale * row.share / 100)}</td>
+                      <td className="py-3 text-right"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${row.collection === 'Conciliado' ? 'bg-emerald-50 text-emerald-700' : row.collection === 'Pendiente' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{row.collection}</span></td>
+                    </tr>
+                  ))}
+                  {visibleHierarchyRows.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-xs text-slate-500">No hay registros para los filtros seleccionados.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+
+            <footer className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+              <p aria-live="polite" className="text-[11px] text-slate-500">Mostrando {filteredHierarchyRows.length === 0 ? 0 : hierarchyPage * hierarchyPageSize + 1}–{Math.min((hierarchyPage + 1) * hierarchyPageSize, filteredHierarchyRows.length)} de {filteredHierarchyRows.length} registros</p>
+              {filteredHierarchyRows.length > hierarchyPageSize && <div className="flex items-center gap-2">
+                <button type="button" aria-label="Página anterior" disabled={hierarchyPage === 0} onClick={() => setHierarchyPage((page) => Math.max(0, page - 1))} className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft aria-hidden="true" className="size-4" /></button>
+                <span className="text-[11px] tabular-nums text-slate-500">{hierarchyPage + 1} / {hierarchyPageCount}</span>
+                <button type="button" aria-label="Página siguiente" disabled={hierarchyPage + 1 >= hierarchyPageCount} onClick={() => setHierarchyPage((page) => Math.min(hierarchyPageCount - 1, page + 1))} className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight aria-hidden="true" className="size-4" /></button>
+              </div>}
+            </footer>
+          </section>
         </div>
       ) : view === 'analysis' ? (
         <div role="tabpanel" className="flex flex-col gap-5">
