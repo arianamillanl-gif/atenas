@@ -567,48 +567,62 @@ export default function GerencialCommissionView() {
               <h2 id="hierarchy-performance-title" className="text-sm font-bold text-slate-900">Desempeño por jerarquía</h2>
             </div>
 
-            <div className="mb-4 flex flex-wrap gap-3">
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               {([
                 { key: 'manager', label: 'Gerente', field: 'manager' },
                 { key: 'leader', label: 'Líder', field: 'leader' },
                 { key: 'executive', label: 'Ejecutivo', field: 'executive' },
               ] as const).map(({ key, label, field }) => (
-                <label key={key} className="flex min-w-[10rem] flex-1 flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-600">{label}</span>
+                <label key={key} className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-xs font-medium text-slate-500">{label}</span>
                   <span className="relative">
-                    <select id={`hierarchy-${key}`} aria-label={label} value={hierarchyFilters[key]} onChange={(event) => setHierarchyFilter(key, event.target.value)} className="h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100">
+                    <select id={`hierarchy-${key}`} aria-label={label} value={hierarchyFilters[key]} onChange={(event) => setHierarchyFilter(key, event.target.value)} className="h-8 min-w-[150px] max-w-[180px] appearance-none rounded-lg border border-slate-200 bg-white px-2.5 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100">
                       <option value="Todos">Todos</option>
                       {Array.from(new Set(hierarchyRows.map((row) => row[field]))).map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
-                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-4 text-slate-400" />
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-2 size-4 text-slate-400" />
                   </span>
                 </label>
               ))}
+              {Object.values(hierarchyFilters).some((value) => value !== 'Todos') && (
+                <button type="button" onClick={() => { setHierarchyFilters({ manager: 'Todos', leader: 'Todos', executive: 'Todos' }); setHierarchyPage(0) }} className="h-8 rounded-md px-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
+                  Limpiar
+                </button>
+              )}
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] text-xs">
+              <table className="w-full min-w-[980px] table-fixed text-xs">
+                <colgroup>
+                  <col className="w-[15%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[16%]" />
+                  <col className="w-[7%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[12%]" />
+                </colgroup>
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-[11px] font-semibold tracking-wider uppercase text-slate-400">
-                    <th scope="col" className="py-3 pr-4">Cliente</th>
-                    <th scope="col" className="py-3 pr-4">Beneficiario</th>
-                    <th scope="col" className="py-3 pr-4">Roles registrados</th>
-                    <th scope="col" className="py-3 pr-4 text-right">Venta asociada · USD</th>
-                    <th scope="col" className="py-3 pr-4 text-right">Reparto</th>
-                    <th scope="col" className="py-3 pr-4 text-right">Comisión · USD</th>
-                    <th scope="col" className="py-3 text-right">Cobranza</th>
+                    <th scope="col" className="py-3 pr-2">Cliente</th>
+                    <th scope="col" className="py-3 pr-2">Beneficiario</th>
+                    <th scope="col" className="py-3 pr-2">Roles registrados</th>
+                    <th scope="col" className="py-3 pr-2 text-right leading-4"><span className="block">Venta asociada</span><span className="block">· USD</span></th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-2 text-right">Reparto</th>
+                    <th scope="col" className="py-3 pr-2 text-right leading-4"><span className="block">Comisión</span><span className="block">· USD</span></th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-2 text-right">Cobranza</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visibleHierarchyRows.map((row, index) => (
                     <tr key={`${row.client}-${row.beneficiary}-${index}`} className="border-b border-slate-100 last:border-0">
-                      <td className="py-3 pr-4 font-medium text-slate-700">{row.client}</td>
-                      <td className="py-3 pr-4 text-slate-600">{row.beneficiary}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 font-medium text-slate-700">{row.client}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-slate-600">{row.beneficiary}</td>
                       <td className="py-3 pr-4"><div className="flex flex-wrap gap-1.5">{row.roles.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-600">{role}</span>)}</div></td>
-                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">{formatMoney(row.sale)}</td>
-                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">{row.share}%</td>
-                      <td className="py-3 pr-4 text-right font-semibold tabular-nums text-slate-800">{formatMoney(row.sale * row.share / 100)}</td>
-                      <td className="py-3 text-right"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${row.collection === 'Conciliado' ? 'bg-emerald-50 text-emerald-700' : row.collection === 'Pendiente' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{row.collection}</span></td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-slate-600">{formatMoney(row.sale)}</td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums text-slate-600">{row.share}%</td>
+                      <td className="whitespace-nowrap py-3 pr-4 text-right font-semibold tabular-nums text-slate-800">{formatMoney(row.sale * row.share / 100)}</td>
+                      <td className="whitespace-nowrap py-3 pr-2 text-right"><span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold ${row.collection === 'Conciliado' ? 'bg-emerald-50 text-emerald-700' : row.collection === 'Pendiente' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>{row.collection}</span></td>
                     </tr>
                   ))}
                   {visibleHierarchyRows.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-xs text-slate-500">No hay registros para los filtros seleccionados.</td></tr>}
