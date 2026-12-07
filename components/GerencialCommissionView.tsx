@@ -592,24 +592,15 @@ export default function GerencialCommissionView() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[980px] table-fixed text-xs">
-                <colgroup>
-                  <col className="w-[15%]" />
-                  <col className="w-[18%]" />
-                  <col className="w-[17%]" />
-                  <col className="w-[16%]" />
-                  <col className="w-[7%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[12%]" />
-                </colgroup>
+              <table className="w-full min-w-[1120px] text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-[11px] font-semibold tracking-wider uppercase text-slate-400">
-                    <th scope="col" className="py-3 pr-2">Cliente</th>
-                    <th scope="col" className="py-3 pr-2">Beneficiario</th>
-                    <th scope="col" className="py-3 pr-2">Roles registrados</th>
-                    <th scope="col" className="py-3 pr-2 text-right leading-4"><span className="block">Venta asociada</span><span className="block">· USD</span></th>
-                    <th scope="col" className="whitespace-nowrap py-3 pr-2 text-right">Reparto</th>
-                    <th scope="col" className="py-3 pr-2 text-right leading-4"><span className="block">Comisión</span><span className="block">· USD</span></th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-4">Cliente</th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-4">Beneficiario</th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-4">Roles registrados</th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-4 text-right">Venta asociada · USD</th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-4 text-right">Reparto</th>
+                    <th scope="col" className="whitespace-nowrap py-3 pr-4 text-right">Comisión · USD</th>
                     <th scope="col" className="whitespace-nowrap py-3 pr-2 text-right">Cobranza</th>
                   </tr>
                 </thead>
