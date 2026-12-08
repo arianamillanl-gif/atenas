@@ -170,10 +170,17 @@ export default function IndividualCommissionView() {
   const [attentionSearch, setAttentionSearch] = useState('')
   const [attentionReason, setAttentionReason] = useState('Todos')
   const [currency, setCurrency] = useState<Currency>('USD')
+  const [paymentSearch, setPaymentSearch] = useState('')
+  const [paymentStatus, setPaymentStatus] = useState('Todos')
   const [scope, setScope] = useState<LeaderScope>('individual')
   const money = (value: number) => formatAmount(value, currency)
   const scopedRows = useMemo(() => commissionRows.filter((row) => { const monthCode: Record<string, string> = { Julio: 'Jul', Junio: 'Jun', Mayo: 'May', Abril: 'Abr', Marzo: 'Mar' }; const periodMatches = subview === 'history' ? (month === 'Últimos 6 meses' ? ['Feb 2026', 'Mar 2026', 'Abr 2026', 'May 2026', 'Jun 2026', 'Jul 2026'].includes(row.month) : month === 'Año actual' ? row.month.endsWith('2026') : true) : row.month.startsWith(monthCode[month] ?? month) && row.month.endsWith(year); return periodMatches && (client === 'Todas' || row.client === client) && (type === 'Todos' || row.type === type) && `${row.client} ${row.service} ${row.type} ${row.status}`.toLowerCase().includes(query.toLowerCase()) }), [client, type, query, subview, month, year])
   const filteredRows = useMemo(() => status === 'Todos' ? scopedRows : scopedRows.filter((row) => row.status === status), [scopedRows, status])
+  const visiblePaymentHistoryRows = useMemo(() => paymentHistoryRows.filter((row) => {
+    const matchesSearch = `${row.invoice} ${row.month}`.toLowerCase().includes(paymentSearch.trim().toLowerCase())
+    return matchesSearch && (paymentStatus === 'Todos' || row.status === paymentStatus)
+  }), [paymentSearch, paymentStatus])
+  const paymentHistoryTotalBs = visiblePaymentHistoryRows.reduce((sum, row) => sum + row.amount * USD_TO_BS_REFERENCE_RATE, 0)
   const pageSize = 6
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const currentRows = filteredRows.slice((page - 1) * pageSize, page * pageSize)
@@ -247,32 +254,53 @@ export default function IndividualCommissionView() {
       <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2"><Panel title="Comisiones por Tipo de Comisión" className="h-full" filters={activeFilterChips}><div className="flex h-full flex-col gap-3.5 p-5">{visibleTypeData.map((item) => <div key={item.name}><div className="mb-1.5 flex min-w-0 items-center justify-between gap-3 text-[11px]"><span className="min-w-0 truncate font-medium text-slate-800">{item.name}</span><span className="shrink-0 tabular-nums font-semibold text-slate-800">{item.share}% · {money(item.amount)}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`${item.name}: ${item.share}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.share}><div className="h-full rounded-full bg-[#1A1446] transition-[width] duration-300" style={{ width: `${item.exactShare}%` }} /></div></div>)}<div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs"><span className="font-medium text-slate-500">Total del desglose</span><strong className="tabular-nums font-semibold text-slate-800">{money(visibleTypeData.reduce((sum, item) => sum + item.amount, 0))}</strong></div></div></Panel><Panel title="Comisiones por Cliente o Servicio" className="h-full" filters={activeFilterChips}><div className="flex h-full flex-col gap-3.5 p-5">{visibleClientData.map((item) => { const share = visibleTotal ? item.amount / visibleTotal * 100 : 0; return <div key={item.name}><div className="mb-1.5 flex min-w-0 items-center justify-between gap-3 text-[11px]"><span className="min-w-0 truncate font-medium text-slate-800">{item.name}</span><span className="shrink-0 tabular-nums font-semibold text-slate-800">{money(item.amount)}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`${item.name}: ${share.toFixed(1)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(share.toFixed(1))}><div className="h-full rounded-full bg-[#1A1446] transition-[width] duration-300" style={{ width: `${share}%` }} /></div></div> })}</div></Panel></div>
       <Panel title="Detalle de Liquidación Personal" filters={activeFilterChips}><div className="flex flex-col gap-3 border-b border-slate-100 p-4 md:flex-row md:items-center md:justify-end"><div className="flex flex-col gap-2 sm:flex-row"><label className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400 sm:w-60"><Search className="size-3.5" /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} aria-label="Buscar liquidación" placeholder="Buscar..." className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none" /></label><select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }} aria-label="Filtrar por estado" className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-[#1e2b58]/30 sm:w-48">{['Todos', ...statuses].map((name) => <option key={name} value={name}>{name === 'Todos' ? 'Todos los estados' : name}</option>)}</select><button onClick={() => exportCsv(filteredRows)} className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Download className="size-3.5" />Exportar</button></div></div><div className="overflow-x-auto"><table className="w-full min-w-[1140px] table-fixed text-left"><colgroup>{historyColumnWidths.map((width, index) => <col key={index} style={{ width }} />)}</colgroup><thead className="bg-slate-50"><tr>{['CLIENTE', 'SERVICIO / COMPROMISO', 'TIPO COMISIÓN', 'ESTADO', 'BASE CÁLCULO', '%', 'MONTO', 'MES COM', 'FECHA PAGO'].map((heading) => <th key={heading} scope="col" className={`px-3 py-3 whitespace-normal text-[11px] font-semibold uppercase tracking-wider text-slate-400 ${['BASE CÁLCULO', '%', 'MONTO'].includes(heading) ? 'text-right' : 'text-left'}`}>{heading}</th>)}</tr></thead><tbody>{currentRows.map((row) => <tr key={`${row.client}-${row.service}`} className="border-b border-slate-100 transition-colors hover:bg-slate-50/70"><td title={row.client} className="min-w-0 truncate px-3 py-3.5 align-middle text-xs font-semibold leading-5 text-slate-800">{row.client}</td><td style={{ whiteSpace: 'normal' }} className="px-3 py-3.5 align-middle text-[11px] leading-5 text-slate-500">{row.service}</td><td style={{ whiteSpace: 'normal' }} className="px-3 py-3.5 align-middle text-[11px] leading-5 text-slate-600">{row.type}</td><td className="px-3 py-3.5 align-middle"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${badge[row.status]}`}>{row.status}</span></td><td className="whitespace-nowrap px-3 py-3.5 text-right align-middle text-[11px] tabular-nums text-slate-600">{money(row.base)}</td><td className="whitespace-nowrap px-3 py-3.5 text-right align-middle text-[11px] tabular-nums text-slate-600">{formatRate(row.rate)}</td><td className="whitespace-nowrap px-3 py-3.5 text-right align-middle text-xs font-semibold tabular-nums text-slate-800">{money(row.amount)}</td><td className="whitespace-nowrap px-3 py-3.5 align-middle text-[11px] text-slate-500">{row.month}</td><td className="whitespace-nowrap px-3 py-3.5 align-middle text-[11px] text-slate-500">{row.paid}</td></tr>)}</tbody></table>{currentRows.length === 0 && <p className="p-8 text-center text-xs text-slate-500">No hay registros con los filtros seleccionados.</p>}</div><footer className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-[10px] text-slate-500"><span>Mostrando {filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)} de {filteredRows.length} registros</span><div className="flex items-center gap-2"><button onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page === 1} aria-label="Página anterior" className="rounded-md border border-slate-200 px-2.5 py-1 disabled:opacity-40">Anterior</button><span>Página {page} de {pageCount}</span><button onClick={() => setPage((value) => Math.min(pageCount, value + 1))} disabled={page === pageCount} aria-label="Página siguiente" className="rounded-md border border-slate-200 px-2.5 py-1 disabled:opacity-40">Siguiente</button></div></footer></Panel>
       <section aria-labelledby="payment-history-title" className="rounded-2xl border border-slate-200/80 bg-white p-5">
-        <h2 id="payment-history-title" className="mb-4 text-sm font-bold text-slate-800">Historial de Pagos en Bs.</h2>
+        <header className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <h2 id="payment-history-title" className="text-sm font-bold text-slate-800">Historial de Pagos en Bs.</h2>
+            <p className="text-[11px] text-slate-500">Registro histórico de liquidaciones pagadas en bolívares y tasa aplicada.</p>
+          </div>
+          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto">
+            <label className="relative block w-full sm:w-56">
+              <span className="sr-only">Buscar referencia o período</span>
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+              <input value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Buscar referencia o período..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100" />
+            </label>
+            <label className="block w-full sm:w-36">
+              <span className="sr-only">Filtrar por estatus de pago</span>
+              <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} aria-label="Filtrar por estatus de pago" className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-600 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100">
+                {['Todos', ...statuses].map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </label>
+          </div>
+        </header>
         <div className="max-h-[280px] overflow-y-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[680px] text-left text-xs">
             <caption className="sr-only">Historial de liquidaciones y pagos en bolívares</caption>
             <thead className="sticky top-0 z-10 bg-slate-50">
               <tr className="border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                <th scope="col" className="px-4 py-3">Período / fecha</th>
-                <th scope="col" className="px-4 py-3">Referencia / liquidación</th>
+                <th scope="col" className="px-4 py-3 text-left">Período / fecha</th>
+                <th scope="col" className="px-4 py-3 text-left">Referencia / liquidación</th>
                 <th scope="col" className="px-4 py-3 text-right">Tasa de cambio</th>
                 <th scope="col" className="px-4 py-3 text-right">Monto en Bs.</th>
-                <th scope="col" className="px-4 py-3">Estatus</th>
+                <th scope="col" className="px-4 py-3 text-center">Estatus</th>
               </tr>
             </thead>
             <tbody>
-              {paymentHistoryRows.map((row) => <tr key={row.invoice} className="border-b border-slate-100 last:border-b-0">
-                <td className="px-4 py-3.5"><span className="block font-medium text-slate-700">{row.month}</span><span className="mt-1 block text-[10px] text-slate-400">{row.paid}</span></td>
-                <td className="px-4 py-3.5"><span className="block font-mono text-[11px] text-slate-700">{row.invoice}</span><span className="mt-1 block text-[10px] text-slate-400">{row.service}</span></td>
+              {visiblePaymentHistoryRows.map((row) => <tr key={row.invoice} className="border-b border-slate-100 last:border-b-0">
+                <td className="px-4 py-3.5 text-left"><span className="block font-medium text-slate-700">{row.month}</span><span className="mt-1 block text-[10px] text-slate-400">{row.paid}</span></td>
+                <td className="px-4 py-3.5 text-left"><span className="block font-mono text-[11px] text-slate-700">{row.invoice}</span><span className="mt-1 block text-[10px] text-slate-400">{row.service}</span></td>
                 <td className="whitespace-nowrap px-4 py-3.5 text-right tabular-nums text-slate-600">Bs. {USD_TO_BS_REFERENCE_RATE.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / USD</td>
                 <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums text-slate-800">Bs. {(row.amount * USD_TO_BS_REFERENCE_RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                <td className="px-4 py-3.5"><span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Pagada</span></td>
+                <td className="px-4 py-3.5 text-center"><span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">Pagada</span></td>
               </tr>)}
-              {paymentHistoryRows.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">No hay pagos registrados.</td></tr>}
+              {visiblePaymentHistoryRows.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">No hay pagos que coincidan con la búsqueda y el estatus seleccionados.</td></tr>}
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-[10px] text-slate-400">{paymentHistoryRows.length} {paymentHistoryRows.length === 1 ? 'registro' : 'registros'}</p>
+        <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+          <p>{visiblePaymentHistoryRows.length} {visiblePaymentHistoryRows.length === 1 ? 'registro' : 'registros'}</p>
+          <p className="font-semibold tabular-nums text-slate-600">Total: Bs. {paymentHistoryTotalBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+        </footer>
       </section>
     </>}
     {activeAttention && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveAttention(null) }}>
