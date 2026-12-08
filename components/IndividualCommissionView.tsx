@@ -100,8 +100,7 @@ function CollectionMonitor({ rows, money }: { rows: Commission[]; money: (value:
 
   return (
     <section aria-labelledby="collection-monitor-title" className="rounded-2xl border border-slate-200/80 bg-white p-5">
-      <header className="mb-4 flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><CircleDollarSign aria-hidden="true" className="size-4" /></span>
+      <header className="mb-4">
         <div className="min-w-0">
           <h2 id="collection-monitor-title" className="text-sm font-bold text-[#1A1446]">Monitor de Cobranza</h2>
           <p className="text-[11px] text-slate-500">Seguimiento de cobros y mora del período.</p>
