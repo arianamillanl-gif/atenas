@@ -5,20 +5,20 @@ import { Download, Search, FileDown, CalendarDays, History, AlertTriangle, X, Ci
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { LeaderPanel, type LeaderScope } from './individual-commission/LeaderPanel'
 
-type Commission = { client: string; service: string; type: string; status: string; base: number; rate: number; amount: number; month: string; paid: string }
+type Commission = { client: string; service: string; type: string; status: string; base: number; rate: number; amount: number; month: string; paid: string; invoice: string; daysOverdue: number }
 const commissionRows: Commission[] = [
-  { client: 'Farmacias del Ahorro', service: 'Gestión integral · Renovación 2026', type: 'Renovación', status: 'Pagada', base: 1250000, rate: 0.08, amount: 100000, month: 'Jul 2026', paid: '05 ago 2026' },
-  { client: 'Salud Total EPS', service: 'Auditoría médica · Fase II', type: 'Venta Nueva', status: 'Programada', base: 980000, rate: 0.07, amount: 68600, month: 'Jul 2026', paid: '—' },
-  { client: 'Droguerías Cruz Verde', service: 'Optimización de compras', type: 'On Hand', status: 'Aprobada', base: 740000, rate: 0.06, amount: 44400, month: 'Jul 2026', paid: '—' },
-  { client: 'Clínica del Country', service: 'Acompañamiento estratégico', type: 'Gerencial', status: 'En revisión', base: 680000, rate: 0.05, amount: 34000, month: 'Jun 2026', paid: '—' },
-  { client: 'Colsubsidio', service: 'Renovación de servicios', type: 'Renovación', status: 'Activada', base: 560000, rate: 0.08, amount: 44800, month: 'Jun 2026', paid: '—' },
-  { client: 'Fundación Santa Fe', service: 'Consultoría de procesos', type: 'Venta Nueva', status: 'Observada', base: 435000, rate: 0.07, amount: 30450, month: 'May 2026', paid: '—' },
-  { client: 'Farmacias del Ahorro', service: 'Expansión regional', type: 'Geomarketing', status: 'Pagada', base: 390000, rate: 0.04, amount: 15600, month: 'May 2026', paid: '12 jun 2026' },
-  { client: 'Salud Total EPS', service: 'Gestión de cartera', type: 'CI', status: 'Pend. activación', base: 320000, rate: 0.05, amount: 16000, month: 'Abr 2026', paid: '—' },
-  { client: 'Droguerías Cruz Verde', service: 'Estrategia comercial', type: 'HI', status: 'Congelada', base: 285000, rate: 0.05, amount: 14250, month: 'Abr 2026', paid: '—' },
-  { client: 'Clínica del Country', service: 'Patrocinio evento sectorial', type: 'Patrocinios/Otros', status: 'Diferida', base: 210000, rate: 0.04, amount: 8400, month: 'Mar 2026', paid: '—' },
-  { client: 'Colsubsidio', service: 'Onboarding de operación', type: 'On Hand', status: 'Anulada/Reservada', base: 180000, rate: 0.05, amount: 9000, month: 'Feb 2026', paid: '—' },
-  { client: 'Fundación Santa Fe', service: 'Renovación anual', type: 'Renovación', status: 'Pagada', base: 775000, rate: 0.08, amount: 62000, month: 'Ene 2026', paid: '14 feb 2026' },
+  { client: 'Farmacias del Ahorro', service: 'Gestión integral · Renovación 2026', type: 'Renovación', status: 'Pagada', base: 1250000, rate: 0.08, amount: 100000, month: 'Jul 2026', paid: '05 ago 2026', invoice: 'FAC-2026-0718', daysOverdue: 0 },
+  { client: 'Salud Total EPS', service: 'Auditoría médica · Fase II', type: 'Venta Nueva', status: 'Programada', base: 980000, rate: 0.07, amount: 68600, month: 'Jul 2026', paid: '—', invoice: 'FAC-2026-0709', daysOverdue: 0 },
+  { client: 'Droguerías Cruz Verde', service: 'Optimización de compras', type: 'On Hand', status: 'Aprobada', base: 740000, rate: 0.06, amount: 44400, month: 'Jul 2026', paid: '—', invoice: 'FAC-2026-0704', daysOverdue: 0 },
+  { client: 'Clínica del Country', service: 'Acompañamiento estratégico', type: 'Gerencial', status: 'En revisión', base: 680000, rate: 0.05, amount: 34000, month: 'Jun 2026', paid: '—', invoice: 'FAC-2026-0612', daysOverdue: 26 },
+  { client: 'Colsubsidio', service: 'Renovación de servicios', type: 'Renovación', status: 'Activada', base: 560000, rate: 0.08, amount: 44800, month: 'Jun 2026', paid: '—', invoice: 'FAC-2026-0608', daysOverdue: 0 },
+  { client: 'Fundación Santa Fe', service: 'Consultoría de procesos', type: 'Venta Nueva', status: 'Observada', base: 435000, rate: 0.07, amount: 30450, month: 'May 2026', paid: '—', invoice: 'FAC-2026-0516', daysOverdue: 19 },
+  { client: 'Farmacias del Ahorro', service: 'Expansión regional', type: 'Geomarketing', status: 'Pagada', base: 390000, rate: 0.04, amount: 15600, month: 'May 2026', paid: '12 jun 2026', invoice: 'FAC-2026-0503', daysOverdue: 0 },
+  { client: 'Salud Total EPS', service: 'Gestión de cartera', type: 'CI', status: 'Pend. activación', base: 320000, rate: 0.05, amount: 16000, month: 'Abr 2026', paid: '—', invoice: 'FAC-2026-0411', daysOverdue: 42 },
+  { client: 'Droguerías Cruz Verde', service: 'Estrategia comercial', type: 'HI', status: 'Congelada', base: 285000, rate: 0.05, amount: 14250, month: 'Abr 2026', paid: '—', invoice: 'FAC-2026-0402', daysOverdue: 74 },
+  { client: 'Clínica del Country', service: 'Patrocinio evento sectorial', type: 'Patrocinios/Otros', status: 'Diferida', base: 210000, rate: 0.04, amount: 8400, month: 'Mar 2026', paid: '—', invoice: 'FAC-2026-0314', daysOverdue: 33 },
+  { client: 'Colsubsidio', service: 'Onboarding de operación', type: 'On Hand', status: 'Anulada/Reservada', base: 180000, rate: 0.05, amount: 9000, month: 'Feb 2026', paid: '—', invoice: 'FAC-2026-0207', daysOverdue: 0 },
+  { client: 'Fundación Santa Fe', service: 'Renovación anual', type: 'Renovación', status: 'Pagada', base: 775000, rate: 0.08, amount: 62000, month: 'Ene 2026', paid: '14 feb 2026', invoice: 'FAC-2026-0105', daysOverdue: 0 },
 ]
 type Currency = 'USD' | 'Bs.'
 const USD_TO_BS_REFERENCE_RATE = 36.5
@@ -73,6 +73,85 @@ function exportCsv(rows: Commission[]) {
   const data = [['Cliente', 'Servicio / Compromiso', 'Tipo comisión', 'Estado', 'Base cálculo', 'Porcentaje', 'Monto', 'Mes comisión', 'Fecha pago'], ...rows.map((row) => [row.client, row.service, row.type, row.status, row.base, formatRate(row.rate), row.amount, row.month, row.paid])]
   const blob = new Blob([`\uFEFF${data.map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'liquidacion-personal-atenas.csv'; link.click(); URL.revokeObjectURL(url)
+}
+
+type CollectionMonitorStatus = 'Todos' | 'Cobrado / Activado' | 'Pendiente' | 'Mora > 60 días'
+
+function getCollectionMonitorStatus(row: Commission): Exclude<CollectionMonitorStatus, 'Todos'> {
+  if (row.daysOverdue > 60) return 'Mora > 60 días'
+  if (['Activada', 'Aprobada', 'Programada', 'Pagada'].includes(row.status)) return 'Cobrado / Activado'
+  return 'Pendiente'
+}
+
+function CollectionMonitor({ rows, money }: { rows: Commission[]; money: (value: number) => string }) {
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<CollectionMonitorStatus>('Todos')
+  const visibleRows = useMemo(() => rows.filter((row) => {
+    const collectionStatus = getCollectionMonitorStatus(row)
+    return (status === 'Todos' || collectionStatus === status)
+      && `${row.client} ${row.invoice} ${row.service}`.toLowerCase().includes(search.trim().toLowerCase())
+  }), [rows, search, status])
+
+  const statusTone: Record<Exclude<CollectionMonitorStatus, 'Todos'>, string> = {
+    'Cobrado / Activado': 'bg-emerald-50 text-emerald-700',
+    Pendiente: 'bg-amber-50 text-amber-800',
+    'Mora > 60 días': 'bg-rose-50 text-rose-700',
+  }
+
+  return (
+    <section aria-labelledby="collection-monitor-title" className="rounded-2xl border border-slate-200/80 bg-white p-5">
+      <header className="mb-4 flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><CircleDollarSign aria-hidden="true" className="size-4" /></span>
+        <div className="min-w-0">
+          <h2 id="collection-monitor-title" className="text-sm font-bold text-[#1A1446]">Monitor de Cobranza</h2>
+          <p className="text-[11px] text-slate-500">Seguimiento de cobros y mora del período.</p>
+        </div>
+      </header>
+      <div className="mb-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="relative block w-full sm:max-w-xs">
+          <span className="sr-only">Buscar cliente o factura</span>
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar cliente o factura..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100" />
+        </label>
+        <label className="flex items-center gap-2 self-start sm:self-auto">
+          <span className="sr-only">Filtrar por estatus de cobranza</span>
+          <select value={status} onChange={(event) => setStatus(event.target.value as CollectionMonitorStatus)} aria-label="Filtrar por estatus de cobranza" className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-600 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100">
+            {(['Todos', 'Cobrado / Activado', 'Pendiente', 'Mora > 60 días'] as const).map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="max-h-[280px] overflow-auto rounded-xl border border-slate-200">
+        <table className="w-full min-w-[720px] text-left text-xs">
+          <caption className="sr-only">Estado de cobranza de los clientes del período</caption>
+          <thead className="sticky top-0 z-10 bg-slate-50">
+            <tr className="border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              <th scope="col" className="px-4 py-3">Cliente</th>
+              <th scope="col" className="px-4 py-3">Factura / referencia</th>
+              <th scope="col" className="px-4 py-3 text-right">Monto asociado</th>
+              <th scope="col" className="px-4 py-3 text-right">Días de mora</th>
+              <th scope="col" className="px-4 py-3">Estatus</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {visibleRows.map((row) => {
+              const collectionStatus = getCollectionMonitorStatus(row)
+              return (
+                <tr key={row.invoice} className="transition-colors hover:bg-slate-50/70">
+                  <td className="px-4 py-3 font-semibold text-slate-700">{row.client}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{row.invoice}</td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#1A1446]">{money(row.amount)}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-slate-600">{row.daysOverdue} días</td>
+                  <td className="px-4 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusTone[collectionStatus]}`}>{collectionStatus}</span></td>
+                </tr>
+              )
+            })}
+            {visibleRows.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">No hay registros que coincidan con la búsqueda y el estatus seleccionados.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[11px] tabular-nums text-slate-400">{visibleRows.length} {visibleRows.length === 1 ? 'registro' : 'registros'}</p>
+    </section>
+  )
 }
 
 const currentUserIsLeader = true
@@ -159,6 +238,7 @@ export default function IndividualCommissionView() {
     {currentUserIsLeader && <LeaderPanel scope={scope} onScopeChange={setScope} money={money} currency={currency} />}
     {subview === 'period' ? <>
       <section aria-label="Resumen individual de comisiones" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{periodKpis.map(({ label, amount, count, context, icon: Icon, tone }) => <article key={label} className="flex min-h-32 min-w-0 flex-col rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"><div className="flex min-h-10 items-center gap-2"><span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}><Icon aria-hidden="true" className="size-4" /></span><h3 className="min-w-0 text-[11px] font-semibold leading-4 text-slate-600">{label}</h3></div><strong className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-slate-900">{money(amount)}</strong><div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs"><span className="shrink-0 font-medium tabular-nums text-slate-600">{count} Casos</span><span className="min-w-0 text-right text-slate-400">{context}</span></div></article>)}</section>
+      <CollectionMonitor rows={scopedRows} money={money} />
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12"><Panel title="Mis Comisiones por Estado" className="h-full xl:col-span-5"><div className="p-4"><div className="flex flex-col gap-2.5">{stages.map(([name, count, color]) => { const visibleCount = Math.round(count * summaryFactor); const totalStageCount = stages.reduce((sum, [, stageCount]) => sum + Math.round(stageCount * summaryFactor), 0); const percentage = totalStageCount ? (visibleCount / totalStageCount * 100).toFixed(1) : '0.0'; return <div key={name} className="flex flex-col gap-1.5"><div className="flex min-w-0 items-center justify-between gap-3"><div className="flex min-w-0 flex-wrap items-baseline gap-x-2"><span className="text-xs font-semibold text-slate-700">{name}</span><span className="text-[11px] text-slate-400"><span className="tabular-nums">{visibleCount}</span> {visibleCount === 1 ? 'caso' : 'casos'} · <span className="tabular-nums">{percentage}%</span></span></div></div><div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`${name}: ${visibleCount} casos, ${percentage}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percentage)}><div className="h-full rounded-full transition-[width]" style={{ width: `${totalStageCount ? visibleCount / totalStageCount * 100 : 0}%`, backgroundColor: color }} /></div></div> })}</div><div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3.5"><div><p className="text-xs font-semibold text-slate-700">Total Comisiones</p><p className="mt-1 text-[11px] text-slate-500"><span className="tabular-nums">{stages.reduce((sum, [, count]) => sum + Math.round(count * summaryFactor), 0)}</span> casos</p></div><strong className="text-base font-bold tabular-nums text-slate-900">{money(visibleTotal)}</strong></div></div></Panel>
         <Panel title="Comisiones que requieren Atención" className="h-full xl:col-span-7"><div className="grid grid-cols-1 items-stretch gap-4 p-4 sm:grid-cols-2">{attention.map((item) => <article key={item.title} className="flex h-full flex-col justify-between rounded-xl border border-slate-200 p-5"><header className="flex items-start justify-between gap-2"><div><h3 className="text-xs font-bold text-slate-800">{item.title}</h3><p className="mt-1 text-[10px] text-slate-400">Monto afectado</p><strong className="text-lg tabular-nums text-slate-900">{money(parseUsd(item.amount))}</strong></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${item.tone === 'amber' ? 'bg-amber-50 text-amber-800' : item.tone === 'orange' ? 'bg-orange-50 text-orange-700' : item.tone === 'blue' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-700'}`}><span className="tabular-nums">{item.count}</span> casos</span></header><p className="mb-2 mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">PRINCIPALES RAZONES</p><div className="flex flex-col gap-1.5">{item.reasons.map(([reason, cases, amount]) => <div key={reason} className="grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-x-3 text-[10px]"><span className="min-w-0 text-slate-500">{reason} <span className="tabular-nums text-slate-400">({cases})</span></span><strong className="whitespace-nowrap text-right font-semibold tabular-nums text-slate-700">{money(parseUsd(amount))}</strong></div>)}</div><div className="mt-4 border-t border-slate-100 pt-3"><button onClick={() => { setActiveAttention(item); setAttentionSearch(''); setAttentionReason('Todos') }} className="group text-left text-[10px] font-semibold text-slate-600 transition-colors duration-300 hover:text-[#1e2b58] hover:underline hover:underline-offset-4 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">Revisar casos <span aria-hidden="true" className="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span></button></div></article>)}</div></Panel>
       </div>
