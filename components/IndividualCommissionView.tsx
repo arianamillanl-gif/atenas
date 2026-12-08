@@ -100,11 +100,14 @@ function CollectionMonitor({ rows, money }: { rows: Commission[]; money: (value:
 
   return (
     <section aria-labelledby="collection-monitor-title" className="rounded-2xl border border-slate-200/80 bg-white p-5">
-      <header className="mb-4 flex flex-col gap-1">
-        <h2 id="collection-monitor-title" className="text-base font-bold text-[#1A1446]">Monitor de Cobranza</h2>
-        <p className="max-w-3xl text-xs leading-relaxed text-slate-500">Consulta el estado de cobro de tus clientes: la cobranza habilita la activación de comisiones y una mora superior a 60 días puede congelarlas.</p>
+      <header className="mb-4 flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><CircleDollarSign aria-hidden="true" className="size-4" /></span>
+        <div className="min-w-0">
+          <h2 id="collection-monitor-title" className="text-sm font-bold text-[#1A1446]">Monitor de Cobranza</h2>
+          <p className="text-[11px] text-slate-500">Seguimiento de cobros y mora del período.</p>
+        </div>
       </header>
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="relative block w-full sm:max-w-xs">
           <span className="sr-only">Buscar cliente o factura</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
