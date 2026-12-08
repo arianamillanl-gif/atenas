@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { Download, Search, ArrowUpRight, CircleHelp, Clock3, CircleCheck, CircleDollarSign, FileDown, CalendarDays, History, AlertTriangle, X } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { LeaderPanel, type LeaderScope } from './individual-commission/LeaderPanel'
 
 type Commission = { client: string; service: string; type: string; status: string; base: number; rate: number; amount: number; month: string; paid: string }
 const commissionRows: Commission[] = [
@@ -77,6 +78,8 @@ function exportCsv(rows: Commission[]) {
   const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'liquidacion-personal-atenas.csv'; link.click(); URL.revokeObjectURL(url)
 }
 
+const currentUserIsLeader = true
+
 export default function IndividualCommissionView() {
   const [subview, setSubview] = useState<'period' | 'history'>('period')
   const [month, setMonth] = useState('Julio')
@@ -91,6 +94,7 @@ export default function IndividualCommissionView() {
   const [attentionSearch, setAttentionSearch] = useState('')
   const [attentionReason, setAttentionReason] = useState('Todos')
   const [currency, setCurrency] = useState<Currency>('USD')
+  const [scope, setScope] = useState<LeaderScope>('individual')
   const money = (value: number) => formatAmount(value, currency)
   const scopedRows = useMemo(() => commissionRows.filter((row) => { const monthCode: Record<string, string> = { Julio: 'Jul', Junio: 'Jun', Mayo: 'May', Abril: 'Abr', Marzo: 'Mar' }; const periodMatches = subview === 'history' ? (month === 'Últimos 6 meses' ? ['Feb 2026', 'Mar 2026', 'Abr 2026', 'May 2026', 'Jun 2026', 'Jul 2026'].includes(row.month) : month === 'Año actual' ? row.month.endsWith('2026') : true) : row.month.startsWith(monthCode[month] ?? month) && row.month.endsWith(year); return periodMatches && (client === 'Todas' || row.client === client) && (type === 'Todos' || row.type === type) && `${row.client} ${row.service} ${row.type} ${row.status}`.toLowerCase().includes(query.toLowerCase()) }), [client, type, query, subview, month, year])
   const filteredRows = useMemo(() => status === 'Todos' ? scopedRows : scopedRows.filter((row) => row.status === status), [scopedRows, status])
@@ -145,6 +149,7 @@ export default function IndividualCommissionView() {
         </div>
       </div>
     </div>
+    {currentUserIsLeader && <LeaderPanel scope={scope} onScopeChange={setScope} money={money} />}
     {subview === 'period' ? <>
       <section aria-label="Indicadores personales" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">{kpis.map(([label, value, percent, cases, tone], index) => { const Icon = [CircleDollarSign, ArrowUpRight, CircleCheck, Clock3, CircleCheck, CircleHelp][index]; const amount = Math.round(Number(value.replace(/[$,]/g, '')) * summaryFactor); const caseCount = Math.round(Number(cases.split(' ')[0]) * summaryFactor); return <article key={label} className="flex h-[132px] min-w-0 flex-col rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm"><div className="flex min-h-10 items-center gap-2"><span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}><Icon aria-hidden="true" className="size-4" /></span><h3 className="min-w-0 text-[11px] font-semibold leading-4 text-slate-600">{label}</h3></div><strong className="mt-1.5 text-xl font-semibold leading-6 tracking-tight tabular-nums text-slate-900">{money(amount)}</strong><div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[10px] leading-4"><span className={`shrink-0 rounded-full px-2 py-1 font-semibold ${tone}`}>{caseCount} {caseCount === 1 ? 'Caso' : 'Casos'}</span><span className="shrink-0 text-right font-medium text-slate-400">{percent}</span></div></article> })}</section>
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12"><Panel title="Mis Comisiones por Estado" className="h-full xl:col-span-5"><div className="p-4"><div className="flex flex-col gap-2.5">{stages.map(([name, count, color]) => { const visibleCount = Math.round(count * summaryFactor); const totalStageCount = stages.reduce((sum, [, stageCount]) => sum + Math.round(stageCount * summaryFactor), 0); const percentage = totalStageCount ? (visibleCount / totalStageCount * 100).toFixed(1) : '0.0'; return <div key={name} className="flex flex-col gap-1.5"><div className="flex min-w-0 items-center justify-between gap-3"><div className="flex min-w-0 flex-wrap items-baseline gap-x-2"><span className="text-xs font-semibold text-slate-700">{name}</span><span className="text-[11px] text-slate-400"><span className="tabular-nums">{visibleCount}</span> {visibleCount === 1 ? 'caso' : 'casos'} · <span className="tabular-nums">{percentage}%</span></span></div></div><div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`${name}: ${visibleCount} casos, ${percentage}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percentage)}><div className="h-full rounded-full transition-[width]" style={{ width: `${totalStageCount ? visibleCount / totalStageCount * 100 : 0}%`, backgroundColor: color }} /></div></div> })}</div><div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3.5"><div><p className="text-xs font-semibold text-slate-700">Total Comisiones</p><p className="mt-1 text-[11px] text-slate-500"><span className="tabular-nums">{stages.reduce((sum, [, count]) => sum + Math.round(count * summaryFactor), 0)}</span> casos</p></div><strong className="text-base font-bold tabular-nums text-slate-900">{money(visibleTotal)}</strong></div></div></Panel>
