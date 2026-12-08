@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { Award, Users } from 'lucide-react'
 
 export type LeaderScope = 'individual' | 'team'
@@ -11,6 +12,12 @@ const teamConsultants = [
   { name: 'Jorge Salazar', sales: 245000 },
   { name: 'Mariela Ortiz', sales: 198500 },
   { name: 'Diego Herrera', sales: 176000 },
+  { name: 'Valentina Rojas', sales: 164000 },
+  { name: 'Camilo Torres', sales: 152500 },
+  { name: 'Sofía Mendoza', sales: 141000 },
+  { name: 'Andrés Castillo', sales: 128000 },
+  { name: 'Laura Fernández', sales: 116500 },
+  { name: 'Mateo Vargas', sales: 98500 },
 ]
 const scopeOptions: [LeaderScope, string][] = [
   ['individual', 'Mi Gestión Individual'],
@@ -20,6 +27,8 @@ const scopeOptions: [LeaderScope, string][] = [
 const percent = (rate: number) => `${Math.round(rate * 100)}%`
 
 export function LeaderPanel({ scope, onScopeChange, money, currency }: { scope: LeaderScope; onScopeChange: (scope: LeaderScope) => void; money: (value: number) => string; currency: 'USD' | 'Bs.' }) {
+  const [searchTerm, setSearchTerm] = useState('')
+  const filteredConsultants = teamConsultants.filter((consultant) => consultant.name.toLocaleLowerCase('es').includes(searchTerm.trim().toLocaleLowerCase('es')))
   const teamSales = teamConsultants.reduce((sum, consultant) => sum + consultant.sales, 0)
   const supervisionBonus = teamSales * SUPERVISION_RATE
 
@@ -49,10 +58,17 @@ export function LeaderPanel({ scope, onScopeChange, money, currency }: { scope: 
         </article>
       </div>
       <article className="min-w-0">
-        <h3 className="mb-3 text-xs font-bold text-slate-800">Desempeño por consultor del equipo</h3>
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-xs font-bold text-slate-800">Desempeño por consultor del equipo</h3>
+          <div className="flex items-center gap-3 sm:justify-end">
+            <label className="sr-only" htmlFor="leader-consultant-search">Buscar ejecutivo</label>
+            <input id="leader-consultant-search" type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Buscar ejecutivo..." className="h-8 w-56 max-w-[55vw] rounded-md border border-slate-200 bg-white px-3 text-xs text-slate-800 placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500" />
+            <span aria-live="polite" className="shrink-0 text-[11px] text-slate-500"><span className="tabular-nums">{filteredConsultants.length}</span> {filteredConsultants.length === 1 ? 'ejecutivo' : 'ejecutivos'}</span>
+          </div>
+        </div>
+        <div className="max-h-[270px] overflow-x-auto overflow-y-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[520px] text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] uppercase tracking-[.06em] text-slate-500">
+            <thead className="sticky top-0 z-10 border-b border-slate-200/80 bg-slate-50/95 text-[10px] uppercase tracking-[.06em] text-slate-500 backdrop-blur-sm">
               <tr>
                 <th scope="col" className="px-4 py-2.5 font-bold">Ejecutivo</th>
                 <th scope="col" className="px-4 py-2.5 text-right font-bold">Venta Total Equipo ({currency})</th>
@@ -60,11 +76,11 @@ export function LeaderPanel({ scope, onScopeChange, money, currency }: { scope: 
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {teamConsultants.map((consultant) => <tr key={consultant.name}>
+              {filteredConsultants.length > 0 ? filteredConsultants.map((consultant) => <tr key={consultant.name} className="transition-colors hover:bg-slate-50/80">
                 <td className="px-4 py-2.5 font-medium text-slate-800">{consultant.name}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">{money(consultant.sales)}</td>
                 <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">{money(consultant.sales * SUPERVISION_RATE)}</td>
-              </tr>)}
+              </tr>) : <tr><td colSpan={3} className="px-4 py-6 text-center text-xs text-slate-500">No se encontraron ejecutivos.</td></tr>}
             </tbody>
           </table>
         </div>
