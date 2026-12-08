@@ -100,26 +100,25 @@ function CollectionMonitor({ rows, money }: { rows: Commission[]; money: (value:
 
   return (
     <section aria-labelledby="collection-monitor-title" className="rounded-2xl border border-slate-200/80 bg-white p-5">
-      <header className="mb-4 flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700"><CircleDollarSign aria-hidden="true" className="size-4" /></span>
+      <header className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <h2 id="collection-monitor-title" className="text-sm font-bold text-[#1A1446]">Monitor de Cobranza</h2>
           <p className="text-[11px] text-slate-500">Seguimiento de cobros y mora del período.</p>
         </div>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <label className="relative block w-full sm:w-56 xl:w-64">
+            <span className="sr-only">Buscar cliente o factura</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar cliente o factura..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100" />
+          </label>
+          <label className="flex w-full items-center gap-2 sm:w-40">
+            <span className="sr-only">Filtrar por estatus de cobranza</span>
+            <select value={status} onChange={(event) => setStatus(event.target.value as CollectionMonitorStatus)} aria-label="Filtrar por estatus de cobranza" className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-600 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100">
+              {(['Todos', 'Cobrado / Activado', 'Pendiente', 'Mora > 60 días'] as const).map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </label>
+        </div>
       </header>
-      <div className="mb-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <label className="relative block w-full sm:max-w-xs">
-          <span className="sr-only">Buscar cliente o factura</span>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar cliente o factura..." className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100" />
-        </label>
-        <label className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="sr-only">Filtrar por estatus de cobranza</span>
-          <select value={status} onChange={(event) => setStatus(event.target.value as CollectionMonitorStatus)} aria-label="Filtrar por estatus de cobranza" className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-600 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100">
-            {(['Todos', 'Cobrado / Activado', 'Pendiente', 'Mora > 60 días'] as const).map((option) => <option key={option} value={option}>{option}</option>)}
-          </select>
-        </label>
-      </div>
       <div className="max-h-[280px] overflow-auto rounded-xl border border-slate-200">
         <table className="w-full min-w-[720px] text-left text-xs">
           <caption className="sr-only">Estado de cobranza de los clientes del período</caption>
