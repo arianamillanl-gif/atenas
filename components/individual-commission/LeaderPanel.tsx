@@ -36,17 +36,19 @@ export function LeaderPanel({ scope, onScopeChange, money, currency }: { scope: 
         {scopeOptions.map(([value, label]) => <button key={value} type="button" aria-pressed={scope === value} onClick={() => onScopeChange(value)} className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition ${scope === value ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{label}</button>)}
       </div>
     </header>
-    {scope === 'individual' ? <p className="px-5 py-4 text-xs text-slate-500">Activa la vista consolidada para revisar el bono de supervisión y el desempeño por consultor.</p> : <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-12">
-      <article className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-4">
-        <p className="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">Bono de Supervisión ({percent(SUPERVISION_RATE)})</p>
-        <p className="text-2xl font-bold tabular-nums text-slate-900">{money(supervisionBonus)}</p>
-        <p className="text-[11px] text-slate-500">{percent(SUPERVISION_RATE)} sobre las ventas cerradas del equipo ({money(teamSales)}).</p>
-      </article>
-      <article className="flex flex-col gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 lg:col-span-4">
-        <div className="flex items-center gap-2 text-indigo-700"><Award aria-hidden="true" className="size-4" /><p className="text-[10px] font-bold uppercase tracking-[.08em]">Caso de líder vendedor</p></div>
-        <p className="text-sm font-bold text-indigo-900">Si el líder vende directamente una cuenta, acumula {percent(SUPERVISION_RATE)} de Supervisión + {percent(SELLER_RATE)} de Vendedor = {percent(SUPERVISION_RATE + SELLER_RATE)} total.</p>
-      </article>
-      <article className="min-w-0 lg:col-span-12">
+    {scope === 'individual' ? <p className="px-5 py-4 text-xs text-slate-500">Activa la vista consolidada para revisar el bono de supervisión y el desempeño por consultor.</p> : <div className="flex flex-col gap-4 p-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <article className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+          <p className="text-[10px] font-bold uppercase tracking-[.08em] text-slate-500">Bono de Supervisión ({percent(SUPERVISION_RATE)})</p>
+          <p className="text-2xl font-bold tabular-nums text-slate-900">{money(supervisionBonus)}</p>
+          <p className="text-[11px] text-slate-500">{percent(SUPERVISION_RATE)} sobre las ventas cerradas del equipo ({money(teamSales)}).</p>
+        </article>
+        <article className="flex flex-col gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+          <div className="flex items-center gap-2 text-indigo-700"><Award aria-hidden="true" className="size-4" /><p className="text-[10px] font-bold uppercase tracking-[.08em]">Caso de líder vendedor</p></div>
+          <p className="text-xs leading-relaxed text-slate-700">Cuando el líder vende directamente una cuenta, su beneficio asignado es <strong className="font-semibold text-indigo-900">{percent(SUPERVISION_RATE)} de Supervisión + {percent(SELLER_RATE)} de Vendedor = {percent(SUPERVISION_RATE + SELLER_RATE)} total.</strong></p>
+        </article>
+      </div>
+      <article className="min-w-0">
         <h3 className="mb-3 text-xs font-bold text-slate-800">Desempeño por consultor del equipo</h3>
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full min-w-[520px] text-left text-xs">
