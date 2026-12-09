@@ -326,7 +326,7 @@ function AppliedFiltersSummary({ filters }: { filters: DashboardFilters }) {
   ]
   return (
     <p aria-live="polite" className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-500">
-      <span className="font-medium text-slate-600">Vista aplicada:</span>
+      <span className="font-medium text-slate-600">Filtro aplicado:</span>
       {items.map(([label, value], index) => (
         <span key={label} className="inline-flex items-center gap-1.5">
           {index > 0 && <span aria-hidden="true">·</span>}
