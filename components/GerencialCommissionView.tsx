@@ -53,7 +53,8 @@ import {
 } from '@/components/ui/chart'
 
 type DashboardFilters = {
-  period: string
+  year: string
+  month: string
   area: string[]
   line: string
   beneficiary: string
@@ -89,6 +90,25 @@ const matchesAreaSelection = (selected: string[], area?: string) => (
 const formatAreaSelection = (selected: string[]) => (
   selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : `${selected.length} áreas seleccionadas`
 )
+const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+const closedPeriodsByYear: Record<string, string[]> = {
+  '2026': monthNames.slice(0, 7),
+  '2025': monthNames,
+}
+const periodYears = Object.keys(closedPeriodsByYear).sort((a, b) => Number(b) - Number(a))
+
+const matchesPeriodSelection = (year: string, month: string, period: string) => {
+  if (year === 'Todos') return true
+  const [rowMonth, rowYear] = period.split(' ')
+  return rowYear === year && (month === 'Todos' || rowMonth === month)
+}
+
+const formatPeriodSelection = (year: string, month: string) => {
+  if (year === 'Todos') return 'Histórico (todos los años)'
+  if (month === 'Todos') return `${year} · Acumulado anual`
+  return `${month} ${year}`
+}
+
 const commissionTypes = ['Venta Nueva', 'Renovación', 'Conja', 'Evento (conexiones internas)', 'Gerencial (2,5%)']
 
 // Maps catalog options to the type names still used by the mock data.
@@ -243,6 +263,50 @@ function SelectFilter({ label, value, options, onChange }: SelectFilterProps) {
   )
 }
 
+function PeriodFilter({ year, month, onChange }: { year: string; month: string; onChange: (value: { year: string; month: string }) => void }) {
+  const isHistorical = year === 'Todos'
+  const months = isHistorical ? [] : closedPeriodsByYear[year] ?? []
+  const selectClassName = 'h-10 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-2.5 pr-7 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1.5">
+      <legend className="mb-1.5 text-[11px] font-semibold text-slate-600">Período de cierre</legend>
+      <div className="flex min-w-0 items-center gap-1">
+        <span className="relative w-[42%] shrink-0">
+          <select
+            aria-label="Año de cierre"
+            value={year}
+            onChange={(event) => {
+              const nextYear = event.target.value
+              const nextMonths = closedPeriodsByYear[nextYear] ?? []
+              onChange({ year: nextYear, month: nextYear === 'Todos' || !nextMonths.includes(month) ? 'Todos' : month })
+            }}
+            className={`${selectClassName} tabular-nums`}
+          >
+            <option value="Todos">Todos</option>
+            {periodYears.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 top-3 size-4 text-slate-400" />
+        </span>
+        <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-slate-300" />
+        <span className="relative min-w-0 flex-1">
+          <select
+            aria-label="Mes de cierre"
+            value={isHistorical ? 'Todos' : month}
+            disabled={isHistorical}
+            title={isHistorical ? 'Selecciona un año para filtrar por mes' : undefined}
+            onChange={(event) => onChange({ year, month: event.target.value })}
+            className={selectClassName}
+          >
+            <option value="Todos">Todos</option>
+            {months.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 top-3 size-4 text-slate-400" />
+        </span>
+      </div>
+    </fieldset>
+  )
+}
+
 function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onChange: (value: string[]) => void }) {
   const toggleOption = (option: string) => onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option])
   return (
@@ -329,7 +393,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
 }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
-  const activeFilters = `Período: ${filters.period} · Área: ${formatAreaSelection(filters.area)} · Solución Comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
+  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución Comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
@@ -400,7 +464,7 @@ function CommissionTooltip({
 }
 
 export default function GerencialCommissionView() {
-  const [filters, setFilters] = useState<DashboardFilters>({ period: 'Julio 2026', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const [filters, setFilters] = useState<DashboardFilters>({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
   const [view, setView] = useState<'control' | 'analysis' | 'vertex-sales'>('control')
   const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
@@ -473,7 +537,7 @@ export default function GerencialCommissionView() {
   const sortedAreaData = sortAnalyticsRows(filteredAreaData, analyticsSort.area)
   const analyticsTotal = filteredBeneficiaryData.reduce((total, item) => total + item.amount, 0)
   const filteredImpactRows = impactRows.filter((row) => (
-    (filters.period === 'Todos' || row.period === filters.period)
+    matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
@@ -483,7 +547,7 @@ export default function GerencialCommissionView() {
   const sortedImpactRows = [...filteredImpactRows].sort((a, b) => analyticsSort.impact === 'amount' ? b.amount - a.amount : a.name.localeCompare(b.name, 'es'))
   const filteredImpactTotal = filteredImpactRows.reduce((total, row) => total + row.amount, 0)
   const filteredVertexSales = vertexSales.filter((row) => (
-    (filters.period === 'Todos' || row.period === filters.period)
+    matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
@@ -497,22 +561,21 @@ export default function GerencialCommissionView() {
   }))
   const vertexSalesTotal = filteredVertexSales.reduce((total, row) => total + row.amount, 0)
   const filteredVertexPotRows = vertexPotRows.filter((row) => (
-    (filters.period === 'Todos' || row.period === filters.period)
+    matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
-  const formattedFilterContext = (value: string) => value === 'Todos' || value === 'Todas' ? 'Todos' : value
 
-  const setFilter = (key: Exclude<keyof DashboardFilters, 'area'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
-  const clearFilters = () => setFilters({ period: 'Julio 2026', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
+  const clearFilters = () => setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
 
   const exportImpactCsv = () => {
     const headers = ['Ranking', 'Entidad', 'Categoria', 'Periodo', 'Area', 'Tipo_Comision', 'Estado_Comision', 'Monto_USD', 'Porcentaje_Incidencia']
     const rows = sortedImpactRows.map((row, index) => [String(index + 1), row.name, row.type, row.period, row.area, row.commissionType, formatCommissionStatus(row.commissionStatus), row.amount.toFixed(2), filteredImpactTotal ? ((row.amount / filteredImpactTotal) * 100).toFixed(2) : '0.00'])
-    const periodSlug = filters.period.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    const periodSlug = (filters.year === 'Todos' ? 'historico' : filters.month === 'Todos' ? `${filters.year}-acumulado` : `${filters.month} ${filters.year}`).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     downloadAnalyticsCsv(`impacto-cierre-comisiones-${periodSlug || 'todos'}.csv`, headers, rows)
   }
 
@@ -540,14 +603,14 @@ export default function GerencialCommissionView() {
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
           <div>
             <h2 className="text-sm font-bold text-slate-800">Filtros de consulta</h2>
-            <p className="mt-1 text-[11px] text-slate-500">Contexto aplicado: {filters.period} · {formatAreaSelection(filters.area)} · {filters.type} · {filters.status === 'Todos' ? 'Todos los estados' : formatCommissionStatus(filters.status)}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Contexto aplicado: {formatPeriodSelection(filters.year, filters.month)} · {formatAreaSelection(filters.area)} · {filters.type} · {filters.status === 'Todos' ? 'Todos los estados' : formatCommissionStatus(filters.status)}</p>
           </div>
           <button type="button" onClick={clearFilters} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#1e2b58]">
             <X aria-hidden="true" className="size-3.5" /> Limpiar
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <SelectFilter label="Período de cierre" value={filters.period} options={['Julio 2026', 'Todos']} onChange={(value) => setFilter('period', value)} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1.5fr)_repeat(5,minmax(0,1fr))]">
+          <PeriodFilter year={filters.year} month={filters.month} onChange={(value) => setFilters((current) => ({ ...current, ...value }))} />
           <AreaMultiSelectFilter selected={filters.area} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
           <SelectFilter label="Solución Comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
           <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
@@ -833,7 +896,7 @@ export default function GerencialCommissionView() {
         <div role="tabpanel" className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <section aria-labelledby="vertex-distribution-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 xl:col-span-2">
-              <div className="mb-2"><h2 id="vertex-distribution-title" className="text-sm font-bold text-slate-900">Distribución de ventas por vértice</h2><p className="mt-1 text-[11px] text-slate-500">Ventas netas · {formattedFilterContext(filters.period)}</p></div>
+              <div className="mb-2"><h2 id="vertex-distribution-title" className="text-sm font-bold text-slate-900">Distribución de ventas por vértice</h2><p className="mt-1 text-[11px] text-slate-500">Ventas netas · {formatPeriodSelection(filters.year, filters.month)}</p></div>
               {vertexDistribution.length > 0 ? <>
                 <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(190px,1fr)]">
                   <div className="relative">
