@@ -54,7 +54,7 @@ import {
 
 type DashboardFilters = {
   period: string
-  area: string
+  area: string[]
   line: string
   beneficiary: string
   type: string
@@ -68,7 +68,27 @@ type SelectFilterProps = {
   onChange: (value: string) => void
 }
 
-const areas = ['Comercial', 'Operaciones', 'Consumer Insights', 'Marketing', 'Health Intelligence', 'Finanzas', 'Servicio']
+const areaFilterGroups = [
+  { label: 'Gerencias Comerciales', options: ['Gerencia Comercial Retail', 'Gerencia Comercial Corporativa'] },
+  { label: 'Vértices / Servicios', options: ['Consumer Insights (Retail Service)', 'Health Intelligence (Medicamentos)', 'Geomarketing'] },
+]
+
+// Mock mapping until the real Gerencia/Vértice catalog exists: each option groups the current data areas.
+const areaFilterScope: Record<string, string[]> = {
+  'Gerencia Comercial Retail': ['Comercial'],
+  'Gerencia Comercial Corporativa': ['Operaciones', 'Finanzas'],
+  'Consumer Insights (Retail Service)': ['Consumer Insights', 'Servicio'],
+  'Health Intelligence (Medicamentos)': ['Health Intelligence'],
+  Geomarketing: ['Marketing'],
+}
+
+const matchesAreaSelection = (selected: string[], area?: string) => (
+  selected.length === 0 || (area !== undefined && selected.some((option) => areaFilterScope[option]?.includes(area)))
+)
+
+const formatAreaSelection = (selected: string[]) => (
+  selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : `${selected.length} áreas seleccionadas`
+)
 const commissionTypes = ['Venta Nueva', 'On Hand', 'Renovación', 'Gerencial', 'Geomarketing']
 const commissionStatuses = ['ACTIVADA', 'GENERADA', 'NO_PAGADERA', 'ANULADA', 'PAGADA']
 
@@ -212,6 +232,56 @@ function SelectFilter({ label, value, options, onChange }: SelectFilterProps) {
   )
 }
 
+function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onChange: (value: string[]) => void }) {
+  const toggleOption = (option: string) => onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option])
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span id="area-filter-label" className="text-[11px] font-semibold text-slate-600">Área</span>
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-labelledby="area-filter-label" className="relative flex h-10 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-left text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 data-popup-open:border-[#1e2b58]">
+          <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : 'Áreas seleccionadas'}</span>
+          {selected.length > 1 && <span className="shrink-0 rounded-full bg-[#1A1446] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">{selected.length}</span>}
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-3 size-4 text-slate-400" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="z-30 w-72 min-w-(--anchor-width) rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
+          {areaFilterGroups.map((group, index) => (
+            <DropdownMenuGroup key={group.label}>
+              {index > 0 && <DropdownMenuSeparator className="my-1 bg-slate-100" />}
+              <DropdownMenuLabel className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{group.label}</DropdownMenuLabel>
+              {group.options.map((option) => {
+                const isChecked = selected.includes(option)
+                return (
+                  <DropdownMenuItem
+                    key={option}
+                    role="menuitemcheckbox"
+                    aria-checked={isChecked}
+                    closeOnClick={false}
+                    onClick={() => toggleOption(option)}
+                    className="gap-2.5 rounded-lg px-2 py-2 text-xs text-slate-700 focus:bg-slate-50 focus:text-slate-900"
+                  >
+                    <span aria-hidden="true" className={`flex w-4 h-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${isChecked ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`}>
+                      {isChecked && <Check className="size-3" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{option}</span>
+                  </DropdownMenuItem>
+                )
+              })}
+            </DropdownMenuGroup>
+          ))}
+          <DropdownMenuSeparator className="my-1 bg-slate-100" />
+          <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <span className="text-[10px] tabular-nums text-slate-500">{selected.length} de {Object.keys(areaFilterScope).length} seleccionadas</span>
+            <span className="flex items-center gap-1">
+              <button type="button" onClick={() => onChange(Object.keys(areaFilterScope))} className="rounded-md px-2 py-1 text-[#1A1446] transition hover:bg-slate-100"><span className="text-[11px] font-semibold">Todas</span></button>
+              <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="rounded-md px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"><span className="text-[11px] font-semibold">Limpiar</span></button>
+            </span>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
 function formatCommissionStatus(status: string) {
   const labels: Record<string, string> = {
     ACTIVADA: 'Activada',
@@ -248,7 +318,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
 }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
-  const activeFilters = `Período: ${filters.period} · Área: ${filters.area} · Solución Comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
+  const activeFilters = `Período: ${filters.period} · Área: ${formatAreaSelection(filters.area)} · Solución Comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
@@ -319,7 +389,7 @@ function CommissionTooltip({
 }
 
 export default function GerencialCommissionView() {
-  const [filters, setFilters] = useState<DashboardFilters>({ period: 'Julio 2026', area: 'Todas', line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const [filters, setFilters] = useState<DashboardFilters>({ period: 'Julio 2026', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
   const [view, setView] = useState<'control' | 'analysis' | 'vertex-sales'>('control')
   const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
@@ -353,7 +423,7 @@ export default function GerencialCommissionView() {
   const filteredTableRows = useMemo(() => tableRows.filter((row) => {
     const matchesText = `${row.client} ${row.beneficiary}`.toLowerCase().includes(tableSearch.toLowerCase())
     const matchesTab = tableFilter === 'Todos' || (tableFilter === 'Pendientes' ? row.state === 'Pendiente' : row.state === tableFilter)
-    const matchesArea = filters.area === 'Todas' || row.area === filters.area
+    const matchesArea = matchesAreaSelection(filters.area, row.area)
     const matchesBeneficiary = filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary
     const matchesType = filters.type === 'Todos' || row.type === filters.type
     const matchesStatus = filters.status === 'Todos' || row.commissionStatus === filters.status
@@ -362,7 +432,7 @@ export default function GerencialCommissionView() {
 
   const filteredPaidCommissions = useMemo(() => paidCommissions.filter((commission) => (
     (filters.status === 'Todos' || filters.status === 'PAGADA')
-    && (filters.area === 'Todas' || commission.area === filters.area)
+    && (matchesAreaSelection(filters.area, commission.area))
     && (filters.beneficiary === 'Todos' || commission.beneficiary === filters.beneficiary)
     && (filters.type === 'Todos' || commission.type === filters.type)
   )), [filters.area, filters.beneficiary, filters.status, filters.type])
@@ -370,7 +440,7 @@ export default function GerencialCommissionView() {
   const paidKpi = { value: formatMoney(paidKpiAmount), badge: `${filteredPaidCommissions.length} ${filteredPaidCommissions.length === 1 ? 'Caso' : 'Casos'}`, context: 'USD acumulado' }
 
   const matchesAnalyticsFilters = (item: { name: string; amount: number; commissionTypes: string[]; commissionStatuses: string[]; area?: string }) => (
-    (filters.area === 'Todas' || item.area === filters.area || item.name === filters.area)
+    (matchesAreaSelection(filters.area, item.area))
     && (filters.beneficiary === 'Todos' || item.name === filters.beneficiary || item.name === 'María Fernanda Ruiz' && filters.beneficiary === 'María F. Ruiz' || item.name === 'Ana Sofía Torres' && filters.beneficiary === 'Ana S. Torres')
     && (filters.type === 'Todos' || item.commissionTypes.includes(filters.type))
     && (filters.status === 'Todos' || item.commissionStatuses.includes(filters.status))
@@ -393,7 +463,7 @@ export default function GerencialCommissionView() {
   const analyticsTotal = filteredBeneficiaryData.reduce((total, item) => total + item.amount, 0)
   const filteredImpactRows = impactRows.filter((row) => (
     (filters.period === 'Todos' || row.period === filters.period)
-    && (filters.area === 'Todas' || row.area === filters.area)
+    && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
     && (filters.type === 'Todos' || row.commissionType === filters.type)
@@ -403,7 +473,7 @@ export default function GerencialCommissionView() {
   const filteredImpactTotal = filteredImpactRows.reduce((total, row) => total + row.amount, 0)
   const filteredVertexSales = vertexSales.filter((row) => (
     (filters.period === 'Todos' || row.period === filters.period)
-    && (filters.area === 'Todas' || row.area === filters.area)
+    && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
     && (filters.type === 'Todos' || row.commissionType === filters.type)
@@ -417,7 +487,7 @@ export default function GerencialCommissionView() {
   const vertexSalesTotal = filteredVertexSales.reduce((total, row) => total + row.amount, 0)
   const filteredVertexPotRows = vertexPotRows.filter((row) => (
     (filters.period === 'Todos' || row.period === filters.period)
-    && (filters.area === 'Todas' || row.area === filters.area)
+    && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
     && (filters.type === 'Todos' || row.commissionType === filters.type)
@@ -425,8 +495,8 @@ export default function GerencialCommissionView() {
   ))
   const formattedFilterContext = (value: string) => value === 'Todos' || value === 'Todas' ? 'Todos' : value
 
-  const setFilter = (key: keyof DashboardFilters, value: string) => setFilters((current) => ({ ...current, [key]: value }))
-  const clearFilters = () => setFilters({ period: 'Julio 2026', area: 'Todas', line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const setFilter = (key: Exclude<keyof DashboardFilters, 'area'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
+  const clearFilters = () => setFilters({ period: 'Julio 2026', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
 
   const exportImpactCsv = () => {
     const headers = ['Ranking', 'Entidad', 'Categoria', 'Periodo', 'Area', 'Tipo_Comision', 'Estado_Comision', 'Monto_USD', 'Porcentaje_Incidencia']
@@ -459,7 +529,7 @@ export default function GerencialCommissionView() {
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
           <div>
             <h2 className="text-sm font-bold text-slate-800">Filtros de consulta</h2>
-            <p className="mt-1 text-[11px] text-slate-500">Contexto aplicado: {filters.period} · {filters.area} · {filters.type} · {filters.status === 'Todos' ? 'Todos los estados' : formatCommissionStatus(filters.status)}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Contexto aplicado: {filters.period} · {formatAreaSelection(filters.area)} · {filters.type} · {filters.status === 'Todos' ? 'Todos los estados' : formatCommissionStatus(filters.status)}</p>
           </div>
           <button type="button" onClick={clearFilters} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#1e2b58]">
             <X aria-hidden="true" className="size-3.5" /> Limpiar
@@ -467,7 +537,7 @@ export default function GerencialCommissionView() {
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <SelectFilter label="Período de cierre" value={filters.period} options={['Julio 2026', 'Todos']} onChange={(value) => setFilter('period', value)} />
-          <SelectFilter label="Área" value={filters.area} options={['Todas', ...areas]} onChange={(value) => setFilter('area', value)} />
+          <AreaMultiSelectFilter selected={filters.area} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
           <SelectFilter label="Solución Comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
           <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
           <SelectFilter label="Tipo de comisión" value={filters.type} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
