@@ -89,7 +89,18 @@ const matchesAreaSelection = (selected: string[], area?: string) => (
 const formatAreaSelection = (selected: string[]) => (
   selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : `${selected.length} áreas seleccionadas`
 )
-const commissionTypes = ['Venta Nueva', 'On Hand', 'Renovación', 'Gerencial', 'Geomarketing']
+const commissionTypes = ['Venta Nueva', 'Renovación', 'Conja', 'Evento (conexiones internas)', 'Gerencial (2,5%)']
+
+// Maps catalog options to the type names still used by the mock data.
+const commissionTypeScope: Record<string, string[]> = {
+  'Gerencial (2,5%)': ['Gerencial'],
+}
+
+const matchesCommissionType = (selected: string, type: string | string[]) => {
+  if (selected === 'Todos' || !commissionTypes.includes(selected)) return true
+  const scope = commissionTypeScope[selected] ?? [selected]
+  return (Array.isArray(type) ? type : [type]).some((value) => scope.includes(value))
+}
 const commissionStatuses = ['ACTIVADA', 'GENERADA', 'NO_PAGADERA', 'ANULADA', 'PAGADA']
 
 const paidCommissions = [
@@ -425,7 +436,7 @@ export default function GerencialCommissionView() {
     const matchesTab = tableFilter === 'Todos' || (tableFilter === 'Pendientes' ? row.state === 'Pendiente' : row.state === tableFilter)
     const matchesArea = matchesAreaSelection(filters.area, row.area)
     const matchesBeneficiary = filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary
-    const matchesType = filters.type === 'Todos' || row.type === filters.type
+    const matchesType = matchesCommissionType(filters.type, row.type)
     const matchesStatus = filters.status === 'Todos' || row.commissionStatus === filters.status
     return matchesText && matchesTab && matchesArea && matchesBeneficiary && matchesType && matchesStatus
   }), [filters.area, filters.beneficiary, filters.type, tableFilter, tableSearch])
@@ -434,7 +445,7 @@ export default function GerencialCommissionView() {
     (filters.status === 'Todos' || filters.status === 'PAGADA')
     && (matchesAreaSelection(filters.area, commission.area))
     && (filters.beneficiary === 'Todos' || commission.beneficiary === filters.beneficiary)
-    && (filters.type === 'Todos' || commission.type === filters.type)
+    && (matchesCommissionType(filters.type, commission.type))
   )), [filters.area, filters.beneficiary, filters.status, filters.type])
   const paidKpiAmount = filteredPaidCommissions.reduce((total, commission) => total + commission.amount, 0)
   const paidKpi = { value: formatMoney(paidKpiAmount), badge: `${filteredPaidCommissions.length} ${filteredPaidCommissions.length === 1 ? 'Caso' : 'Casos'}`, context: 'USD acumulado' }
@@ -442,7 +453,7 @@ export default function GerencialCommissionView() {
   const matchesAnalyticsFilters = (item: { name: string; amount: number; commissionTypes: string[]; commissionStatuses: string[]; area?: string }) => (
     (matchesAreaSelection(filters.area, item.area))
     && (filters.beneficiary === 'Todos' || item.name === filters.beneficiary || item.name === 'María Fernanda Ruiz' && filters.beneficiary === 'María F. Ruiz' || item.name === 'Ana Sofía Torres' && filters.beneficiary === 'Ana S. Torres')
-    && (filters.type === 'Todos' || item.commissionTypes.includes(filters.type))
+    && (matchesCommissionType(filters.type, item.commissionTypes))
     && (filters.status === 'Todos' || item.commissionStatuses.includes(filters.status))
   )
   const filteredBeneficiaryData = beneficiaryData.filter(matchesAnalyticsFilters)
@@ -466,7 +477,7 @@ export default function GerencialCommissionView() {
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
-    && (filters.type === 'Todos' || row.commissionType === filters.type)
+    && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
   const sortedImpactRows = [...filteredImpactRows].sort((a, b) => analyticsSort.impact === 'amount' ? b.amount - a.amount : a.name.localeCompare(b.name, 'es'))
@@ -476,7 +487,7 @@ export default function GerencialCommissionView() {
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
-    && (filters.type === 'Todos' || row.commissionType === filters.type)
+    && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
   const vertexDistribution = Array.from(new Set(filteredVertexSales.map((row) => row.vertex))).map((name, index) => ({
@@ -490,7 +501,7 @@ export default function GerencialCommissionView() {
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
     && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
-    && (filters.type === 'Todos' || row.commissionType === filters.type)
+    && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
   const formattedFilterContext = (value: string) => value === 'Todos' || value === 'Todas' ? 'Todos' : value
@@ -540,7 +551,7 @@ export default function GerencialCommissionView() {
           <AreaMultiSelectFilter selected={filters.area} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
           <SelectFilter label="Solución Comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
           <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
-          <SelectFilter label="Tipo de comisión" value={filters.type} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
+          <SelectFilter label="Tipo de comisión" value={commissionTypes.includes(filters.type) ? filters.type : 'Todos'} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
           <SelectFilter label="Estado de comisión" value={filters.status} options={['Todos', ...commissionStatuses]} onChange={(value) => setFilter('status', value)} />
         </div>
       </section>
