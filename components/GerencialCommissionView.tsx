@@ -250,7 +250,7 @@ const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency =
   : `Bs. ${(value * USD_TO_BS_REFERENCE_RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const filterFieldClassName = 'flex min-w-[135px] flex-1 flex-col sm:max-w-[240px] xl:max-w-none'
-const filterLabelClassName = 'mb-1 truncate text-xs font-semibold text-[#1A1446]'
+const filterLabelClassName = 'mb-1 truncate text-xs font-semibold text-slate-900'
 const filterControlClassName = 'h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
 
 function FilterChevron() {
