@@ -248,7 +248,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
 }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
-  const activeFilters = `Período: ${filters.period} · Área: ${filters.area} · Línea: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
+  const activeFilters = `Período: ${filters.period} · Área: ${filters.area} · Solución Comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
@@ -468,7 +468,7 @@ export default function GerencialCommissionView() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <SelectFilter label="Período de cierre" value={filters.period} options={['Julio 2026', 'Todos']} onChange={(value) => setFilter('period', value)} />
           <SelectFilter label="Área" value={filters.area} options={['Todas', ...areas]} onChange={(value) => setFilter('area', value)} />
-          <SelectFilter label="Línea de negocio" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
+          <SelectFilter label="Solución Comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
           <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
           <SelectFilter label="Tipo de comisión" value={filters.type} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
           <SelectFilter label="Estado de comisión" value={filters.status} options={['Todos', ...commissionStatuses]} onChange={(value) => setFilter('status', value)} />
