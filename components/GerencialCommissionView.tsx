@@ -250,7 +250,7 @@ const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency =
   : `Bs. ${(value * USD_TO_BS_REFERENCE_RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const filterFieldClassName = 'flex min-w-[135px] flex-1 flex-col sm:max-w-[240px] xl:max-w-none'
-const filterLabelClassName = 'mb-1 truncate text-[11px] font-semibold uppercase tracking-wider text-slate-400'
+const filterLabelClassName = 'mb-1 truncate text-xs font-semibold text-[#1A1446]'
 const filterControlClassName = 'h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400'
 
 function FilterChevron() {
@@ -610,7 +610,7 @@ export default function GerencialCommissionView() {
         <div className="flex flex-wrap items-end gap-2.5 xl:flex-nowrap">
           <PeriodFilter year={filters.year} month={filters.month} onChange={(value) => setFilters((current) => ({ ...current, ...value }))} />
           <AreaMultiSelectFilter selected={filters.area} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
-          <SelectFilter label="Solución Comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
+          <SelectFilter label="Solución comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
           <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
           <SelectFilter label="Tipo de comisión" value={commissionTypes.includes(filters.type) ? filters.type : 'Todos'} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
           <SelectFilter label="Estado de comisión" value={filters.status} options={['Todos', ...commissionStatuses]} onChange={(value) => setFilter('status', value)} />
