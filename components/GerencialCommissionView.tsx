@@ -314,6 +314,29 @@ function PeriodFilter({ year, month, onChange }: { year: string; month: string; 
   )
 }
 
+function AppliedFiltersSummary({ filters }: { filters: DashboardFilters }) {
+  const items = [
+    ['Año', filters.year],
+    ['Mes', filters.year === 'Todos' ? 'Todos' : filters.month],
+    ['Área', formatAreaSelection(filters.area)],
+    ['Solución comercial', filters.line],
+    ['Beneficiario', filters.beneficiary],
+    ['Tipo de comisión', filters.type],
+    ['Estado de comisión', filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)],
+  ]
+  return (
+    <p aria-live="polite" className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs tabular-nums text-slate-500">
+      <span className="font-medium text-slate-600">Vista aplicada:</span>
+      {items.map(([label, value], index) => (
+        <span key={label} className="inline-flex items-center gap-1.5">
+          {index > 0 && <span aria-hidden="true">·</span>}
+          <span>{label}: {value}</span>
+        </span>
+      ))}
+    </p>
+  )
+}
+
 function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onChange: (value: string[]) => void }) {
   const toggleOption = (option: string) => onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option])
   return (
@@ -400,7 +423,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
 }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
-  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución Comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
+  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
@@ -423,10 +446,6 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <div className="mb-4 flex flex-wrap gap-1.5" aria-label={`Filtros activos en ${title}`}>
-        <span className="max-w-full truncate rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-1 text-[9px] font-medium text-[#1E2B58]">Tipo: {filters.type}</span>
-        <span className="max-w-full truncate rounded-full border border-[#CBD5E1] bg-[#F1F5F9] px-2 py-1 text-[9px] font-medium text-[#334155]">Estado: {filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}</span>
-      </div>
       {children}
       <Dialog open={isExpanded} onOpenChange={setIsExpanded}>
         <DialogContent className="h-[88vh] w-[calc(100vw-2rem)] max-w-6xl overflow-y-auto border border-slate-200 bg-white p-5 text-slate-900 sm:!max-w-[calc(100vw-2rem)] md:p-7">
@@ -618,9 +637,9 @@ export default function GerencialCommissionView() {
             <X aria-hidden="true" className="size-3.5" /><span className="text-xs font-medium">Limpiar</span>
           </button>
         </div>
-        <p className="mt-2.5 border-t border-slate-100 pt-2 text-xs tabular-nums text-slate-500">Vista aplicada: {formatPeriodSelection(filters.year, filters.month)} · {formatAreaSelection(filters.area)} · {filters.type} · {filters.status === 'Todos' ? 'Todos los estados' : formatCommissionStatus(filters.status)}</p>
       </section>
 
+      <div className="flex flex-col">
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Sub-vistas de comisiones" className="flex min-w-0 flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
           <button type="button" role="tab" aria-selected={view === 'control'} onClick={() => setView('control')} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${view === 'control' ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
@@ -639,6 +658,8 @@ export default function GerencialCommissionView() {
             {(['USD', 'Bs.'] as const).map((currency) => <button key={currency} type="button" aria-pressed={salesCurrency === currency} onClick={() => setSalesCurrency(currency)} className={`min-w-12 rounded-md px-2.5 py-1 text-xs font-semibold transition ${salesCurrency === currency ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{currency}</button>)}
           </div>
         </div>}
+      </div>
+      <AppliedFiltersSummary filters={filters} />
       </div>
 
       {view === 'control' ? (
