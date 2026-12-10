@@ -57,17 +57,21 @@ const agingInvoices = [
   { rif: 'J-30018874-2', client: 'Grupo Andino S.A.', executive: 'Andrés Pérez', invoice: 'FAC-2026-0447 / CTR-101', issued: '2026-04-02', due: '2026-05-08', original: 44800, collected: 21000, period: 'Mayo 2026', bank: 'Banco Atenas · 0084', status: 'Cuadrado' },
 ]
 const agingBuckets = [
-  { filter: '+90 días', label: '1. Más de 90 Días', minDays: 91 },
-  { filter: '61–90 días', label: '2. 61 a 90 Días', minDays: 61 },
-  { filter: '31–60 días', label: '3. 31 a 60 Días', minDays: 31 },
-  { filter: '1–30 días', label: '4. 1 a 30 Días', minDays: 1 },
-  { filter: 'Vigente', label: '5. Al Día / Por Vencer', minDays: 0 },
+  { filter: '+90 días', label: 'Más de 90 Días', minDays: 91 },
+  { filter: '61–90 días', label: '61 a 90 Días', minDays: 61 },
+  { filter: '31–60 días', label: '31 a 60 Días', minDays: 31 },
+  { filter: '1–30 días', label: '1 a 30 Días', minDays: 1 },
+  { filter: 'Vigente', label: 'Al Día / Por Vencer', minDays: 0 },
 ]
 const daysPastDue = (dueDate: string) => Math.max(0, Math.round((Date.parse(AGING_CUTOFF_DATE) - Date.parse(dueDate)) / 86_400_000))
 const agingBucketIndex = (days: number) => agingBuckets.findIndex((bucket) => days >= bucket.minDays)
 const formatMoney = (amount: number) => `$${amount.toLocaleString('en-US')}`
 const downloadCsv = (filename: string, headers: string[], rows: (string | number)[][]) => {
-  const content = [headers, ...rows].map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(',')).join('\r\n')
+  const escapeCell = (value: string | number) => {
+    const text = String(value).normalize('NFC')
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+  }
+  const content = [headers, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
