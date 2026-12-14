@@ -80,7 +80,7 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
     <DropdownMenu onOpenChange={(open) => { if (!open) setFeedback(null) }}>
       <DropdownMenuTrigger className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 font-medium text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 data-[state=open]:bg-white/20">
         <FileSpreadsheet className="size-4" aria-hidden="true" />
-        <span className="text-xs">Exportar Reportes (Excel / CSV)</span>
+        <span className="text-xs">Exportar Reportes</span>
         <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />
       </DropdownMenuTrigger>
 
