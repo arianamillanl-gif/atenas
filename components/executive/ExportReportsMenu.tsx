@@ -12,6 +12,7 @@ import {
   describeFilters,
   downloadExecutiveReport,
   executiveReports,
+  visibleExecutiveReports,
   type ExportCurrency,
   type ExportFilters,
   type ExportFormat,
@@ -126,7 +127,7 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
         </div>
 
         <ul aria-label="Reportes disponibles" className="mt-2 flex flex-col">
-          {executiveReports.map((report) => (
+          {visibleExecutiveReports.map((report) => (
             <li key={report.code} className="flex items-center gap-3 border-b border-slate-100 px-5 py-2 last:border-b-0">
               <span className="w-[52px] shrink-0 rounded-md bg-slate-100 py-1 text-center font-mono text-[10px] font-bold text-[#1e2b58]">{report.code}</span>
               <p title={report.description} className="min-w-0 flex-1 text-pretty text-xs font-semibold leading-snug text-slate-900">

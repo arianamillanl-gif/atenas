@@ -35,6 +35,8 @@ export type ExportReportDefinition = {
   title: string
   description: string
   postMvp?: boolean
+  /** Hides the report from the export menu while keeping its builder available. */
+  hidden?: boolean
   build: (filters: ExportFilters) => ExportTable
 }
 
@@ -288,8 +290,10 @@ export const executiveReports: ExportReportDefinition[] = [
   { code: 'EXP-01', title: 'Cuadro Maestro de Ventas y Comisiones', description: 'Venta, beneficiario, participación y comisión', build: buildMasterReport },
   { code: 'EXP-02', title: 'Resumen de Ventas por Producto / Solución y Mes', description: 'Ventas y comisión agregadas por mes', build: buildSolutionMonthReport },
   { code: 'EXP-03', title: 'Control de Metas y Cumplimiento por Área y Trimestre', description: 'Meta, venta real, brecha y estado', build: buildTargetsReport },
-  { code: 'EXP-04', title: 'Matriz Mensual Cliente × Producto (Ene–Dic)', description: 'Venta mensual por cliente y producto', postMvp: true, build: buildClientProductMatrix },
+  { code: 'EXP-04', title: 'Matriz Mensual Cliente × Producto (Ene–Dic)', description: 'Venta mensual por cliente y producto', postMvp: true, hidden: true, build: buildClientProductMatrix },
 ]
+
+export const visibleExecutiveReports = executiveReports.filter((report) => !report.hidden)
 
 export const describeFilters = (filters: ExportFilters): [string, string][] => [
   ['Período de cierre', formatPeriodLabel(filters)],
