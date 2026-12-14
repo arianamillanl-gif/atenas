@@ -527,9 +527,10 @@ function downloadAnalyticsCsv(filename: string, headers: string[], rows: (string
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function ChartCard({ title, children, filters, rows, sortMode, onSort, exportData, filename }: {
+function ChartCard({ title, children, filters, rows, sortMode, onSort, exportData, filename, className = '' }: {
   title: string
   children: React.ReactNode
+  className?: string
   filters: DashboardFilters
   rows: AnalyticsRow[]
   sortMode: AnalyticsSort
@@ -541,7 +542,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
   const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${formatBeneficiarySelection(filters.beneficiary)} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+    <section className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 ${className}`}>
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
         <h3 className="min-w-0 truncate text-sm font-bold text-slate-900">{title}</h3>
         <DropdownMenu>
@@ -1054,16 +1055,16 @@ export default function GerencialCommissionView() {
 
           <MonthlyAreaEvolutionChart metric="sales" title="Evolución mensual de ventas" description="Ventas netas por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={salesEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-5">
             <div className="xl:col-span-3">
-              <MonthlyAreaEvolutionChart metric="commissions" title="Evolución mensual de comisiones" description="Histórico de cierre por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={commissionEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
+              <MonthlyAreaEvolutionChart metric="commissions" title="Evolución mensual de comisiones" description="Histórico de cierre por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={commissionEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} className="h-full" />
             </div>
 
             <div className="xl:col-span-2">
-              <ChartCard title="Impacto en Cierre de Comisiones" filters={filters} rows={sortedImpactRows.map((row) => ({ name: row.name, amount: row.amount }))} sortMode={analyticsSort.impact} onSort={(mode) => setAnalyticsSortMode('impact', mode)} exportData={exportImpactCsv} filename="impacto-cierre-comisiones.csv">
+              <ChartCard className="flex h-full flex-col" title="Impacto en Cierre de Comisiones" filters={filters} rows={sortedImpactRows.map((row) => ({ name: row.name, amount: row.amount }))} sortMode={analyticsSort.impact} onSort={(mode) => setAnalyticsSortMode('impact', mode)} exportData={exportImpactCsv} filename="impacto-cierre-comisiones.csv">
               <p className="mb-3 text-[11px] text-slate-500">Ranking de incidencia en el período</p>
-              <div className="divide-y divide-slate-100">
-                {sortedImpactRows.map((row, index) => <div key={row.name} className="flex items-center gap-3 py-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-50 text-[10px] font-bold text-slate-500">{index + 1}</span><div className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{row.name}</strong><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${row.type === 'Cliente' ? 'bg-[#EFF6FF] text-[#1E2B58]' : 'bg-[#F1F5F9] text-[#334155]'}`}>{row.type}</span></div><strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{formatMoney(row.amount)}</strong></div>)}
+              <div className="flex flex-1 flex-col divide-y divide-slate-100">
+                {sortedImpactRows.map((row, index) => <div key={row.name} className="flex max-h-24 min-h-14 flex-1 items-center gap-3 py-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-50 text-[10px] font-bold text-slate-500">{index + 1}</span><div className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{row.name}</strong><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${row.type === 'Cliente' ? 'bg-[#EFF6FF] text-[#1E2B58]' : 'bg-[#F1F5F9] text-[#334155]'}`}>{row.type}</span></div><strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{formatMoney(row.amount)}</strong></div>)}
                 {sortedImpactRows.length === 0 && <p className="py-5 text-center text-xs text-slate-500">No hay registros de impacto para los filtros seleccionados.</p>}
               </div>
               </ChartCard>

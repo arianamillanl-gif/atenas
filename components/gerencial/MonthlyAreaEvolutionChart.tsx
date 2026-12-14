@@ -170,9 +170,10 @@ type MonthlyAreaEvolutionChartProps = {
   scale: number
   currency: EvolutionCurrency
   rate: number
+  className?: string
 }
 
-export function MonthlyAreaEvolutionChart({ metric, title, description, year, month, areaSelection, scale, currency, rate }: MonthlyAreaEvolutionChartProps) {
+export function MonthlyAreaEvolutionChart({ metric, title, description, year, month, areaSelection, scale, currency, rate, className = '' }: MonthlyAreaEvolutionChartProps) {
   const gradientId = useId().replaceAll(':', '')
   const [showTotal, setShowTotal] = useState(true)
   const [hiddenAreas, setHiddenAreas] = useState<EvolutionAreaKey[]>([])
@@ -247,7 +248,7 @@ export function MonthlyAreaEvolutionChart({ metric, title, description, year, mo
   ]
 
   return (
-    <section aria-label={title} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+    <section aria-label={title} className={`flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-balance text-sm font-bold text-slate-900">{title}</h2>
