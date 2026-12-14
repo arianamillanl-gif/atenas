@@ -1,7 +1,7 @@
 export type ExportFormat = 'xlsx' | 'csv'
 export type ExportCurrency = 'USD' | 'Bs.'
 export type ExportReportCode = 'EXP-01' | 'EXP-02' | 'EXP-03' | 'EXP-04'
-export type ExportColumnType = 'text' | 'date' | 'money' | 'percent' | 'integer'
+export type ExportColumnType = 'text' | 'date' | 'money' | 'percent' | 'integer' | 'boolean'
 export type ExportCellValue = string | number | null
 
 export type ExportColumn = {
@@ -23,11 +23,18 @@ export type ExportFilters = {
   rate: number
 }
 
-export type ExportTable = {
+export type ExportSheet = {
   sheetName: string
   columns: ExportColumn[]
   rows: ExportRow[]
+}
+
+export type ExportTable = ExportSheet & {
   scopeNote: string
+  /** Data sheets written to the .xlsx in order; defaults to the table itself. The CSV always uses the table's own columns and rows. */
+  sheets?: ExportSheet[]
+  /** Replaces the default "Registros exportados" metadata line. */
+  recordCounts?: [string, string][]
 }
 
 export type ExportReportDefinition = {
@@ -66,21 +73,28 @@ type Beneficiary = { name: string; role: string; share: number }
 type ClientProfile = {
   client: string
   solution: string
+  product: string
   area: string
+  manager: string
+  leader: string
+  executive: string
+  clientClass: string
+  contractType: string
   commissionType: string
   beneficiaries: Beneficiary[]
   closingAmount: number
+  closingCollected: number
   closingCommission: number
   closingStatus: string
 }
 
 // Closing-month amounts mirror the "Conciliación por cliente" table of the executive board.
 const clientProfiles: ClientProfile[] = [
-  { client: 'Grupo Andino S.A.', solution: 'Consumer Insights', area: 'Comercial A', commissionType: 'Venta Nueva', closingAmount: 842500, closingCommission: 691200, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'María Fernanda Ruiz', role: 'Ejecutiva comercial', share: 0.6 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.4 }] },
-  { client: 'Inversiones Litoral', solution: 'Geomarketing', area: 'Comercial B', commissionType: 'Renovación', closingAmount: 615000, closingCommission: 488400, closingStatus: 'En Revisión', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 1 }] },
-  { client: 'Red Médica Nacional', solution: 'Health Intelligence', area: 'Health Intelligence', commissionType: 'Venta Nueva', closingAmount: 496000, closingCommission: 412600, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Ana Sofía Torres', role: 'Ejecutiva comercial', share: 0.7 }, { name: 'Luis Ramírez', role: 'Soporte técnico', share: 0.3 }] },
-  { client: 'Constructora Norte', solution: 'Geomarketing', area: 'Geomarketing', commissionType: 'On Hand', closingAmount: 278000, closingCommission: 227000, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Luis Ramírez', role: 'Ejecutivo comercial', share: 1 }] },
-  { client: 'Logística Integral', solution: 'Retail Services', area: 'Retail Services', commissionType: 'Renovación', closingAmount: 200000, closingCommission: 168000, closingStatus: 'Congelado / Diferido', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 0.5 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.5 }] },
+  { client: 'Grupo Andino S.A.', solution: 'Consumer Insights', product: 'Panel de Consumo Masivo', area: 'Comercial A', manager: 'Patricia Salazar', leader: 'Jorge Villalobos', executive: 'María Fernanda Ruiz', clientClass: 'Corporativo', contractType: 'Contrato anual', commissionType: 'Venta Nueva', closingAmount: 842500, closingCollected: 842500, closingCommission: 691200, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'María Fernanda Ruiz', role: 'Ejecutiva comercial', share: 0.6 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.4 }] },
+  { client: 'Inversiones Litoral', solution: 'Geomarketing', product: 'Mapa de Potencial Comercial', area: 'Comercial B', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Carlos Mendoza', clientClass: 'Gran empresa', contractType: 'Proyecto puntual', commissionType: 'Renovación', closingAmount: 615000, closingCollected: 598000, closingCommission: 488400, closingStatus: 'En Revisión', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 1 }] },
+  { client: 'Red Médica Nacional', solution: 'Health Intelligence', product: 'Monitor de Prescripción Médica', area: 'Health Intelligence', manager: 'Elena Rojas', leader: 'Andrés Castillo', executive: 'Ana Sofía Torres', clientClass: 'Corporativo', contractType: 'Contrato anual', commissionType: 'Venta Nueva', closingAmount: 496000, closingCollected: 496000, closingCommission: 412600, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Ana Sofía Torres', role: 'Ejecutiva comercial', share: 0.7 }, { name: 'Luis Ramírez', role: 'Soporte técnico', share: 0.3 }] },
+  { client: 'Constructora Norte', solution: 'Geomarketing', product: 'Estudio de Ubicación de Proyectos', area: 'Geomarketing', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Luis Ramírez', clientClass: 'Mediana empresa', contractType: 'Proyecto puntual', commissionType: 'On Hand', closingAmount: 278000, closingCollected: 278000, closingCommission: 227000, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Luis Ramírez', role: 'Ejecutivo comercial', share: 1 }] },
+  { client: 'Logística Integral', solution: 'Retail Services', product: 'Auditoría de Punto de Venta', area: 'Retail Services', manager: 'Gabriel Méndez', leader: 'Sofía Herrera', executive: 'Carlos Mendoza', clientClass: 'Gran empresa', contractType: 'Suscripción', commissionType: 'Renovación', closingAmount: 200000, closingCollected: 165500, closingCommission: 168000, closingStatus: 'Congelado / Diferido', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 0.5 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.5 }] },
 ]
 
 type MockSale = {
@@ -91,6 +105,7 @@ type MockSale = {
   profile: ClientProfile
   status: string
   amount: number
+  collected: number
   commission: number
 }
 
@@ -104,6 +119,7 @@ const mockSales: MockSale[] = clientProfiles.flatMap((profile, clientIndex) => (
     const factor = isClosing ? 1 : 0.52 + monthIndex * 0.06 + clientIndex * 0.015
     const amount = round2(profile.closingAmount * factor)
     const commission = round2(amount * (profile.closingCommission / profile.closingAmount))
+    const collected = isClosing ? profile.closingCollected : amount
     return {
       id: `VTA-${MOCK_YEAR}${pad2(month)}-${pad2(clientIndex + 1)}`,
       date: new Date(MOCK_YEAR, monthIndex, 8 + clientIndex * 3),
@@ -112,6 +128,7 @@ const mockSales: MockSale[] = clientProfiles.flatMap((profile, clientIndex) => (
       profile,
       status: isClosing ? profile.closingStatus : 'Pagada',
       amount,
+      collected,
       commission,
     }
   })
@@ -132,42 +149,101 @@ const scopedSales = (filters: ExportFilters) => mockSales.filter((sale) => (
 
 const cumulativeNote = (filters: ExportFilters) => `Acumulado Enero–${MONTH_NAMES[filters.month - 1] ?? ''} ${filters.year}`
 
+const MASTER_SALE_COLUMNS: ExportColumn[] = [
+  { key: 'Anio', header: 'Anio', type: 'integer', width: 8 },
+  { key: 'Mes', header: 'Mes', type: 'integer', width: 6 },
+  { key: 'Area_Gerencia', header: 'Area_Gerencia', type: 'text', width: 20 },
+  { key: 'Gerente_Responsable', header: 'Gerente_Responsable', type: 'text', width: 20 },
+  { key: 'Lider_Comercial', header: 'Lider_Comercial', type: 'text', width: 18 },
+  { key: 'Ejecutivo_Responsable', header: 'Ejecutivo_Responsable', type: 'text', width: 22 },
+  { key: 'Beneficiario_Comision', header: 'Beneficiario_Comision', type: 'text', width: 22 },
+  { key: 'Cliente_Razon_Social', header: 'Cliente_Razon_Social', type: 'text', width: 24 },
+  { key: 'Clasificacion_Cliente', header: 'Clasificacion_Cliente', type: 'text', width: 18 },
+  { key: 'Tipo_Contratacion', header: 'Tipo_Contratacion', type: 'text', width: 18 },
+  { key: 'Tipo_Venta', header: 'Tipo_Venta', type: 'text', width: 14 },
+  { key: 'Vertice_Solucion', header: 'Vertice_Solucion', type: 'text', width: 20 },
+  { key: 'Producto_Concreto', header: 'Producto_Concreto', type: 'text', width: 30 },
+  { key: 'Fecha_Cierre_Venta', header: 'Fecha_Cierre_Venta', type: 'date', width: 18 },
+  { key: 'Monto_Venta_USD', header: 'Monto_Venta_USD', type: 'money', width: 17 },
+  { key: 'Monto_Cobrado_USD', header: 'Monto_Cobrado_USD', type: 'money', width: 18 },
+  { key: 'Comision_Generada_USD', header: 'Comision_Generada_USD', type: 'money', width: 21 },
+]
+
+const COMMISSION_STATUS_COLUMN: ExportColumn = { key: 'Estado_Comision', header: 'Estado_Comision', type: 'text', width: 22 }
+
+const MASTER_BENEFICIARY_COLUMNS: ExportColumn[] = [
+  ...MASTER_SALE_COLUMNS,
+  { key: 'Rol_Beneficiario', header: 'Rol_Beneficiario', type: 'text', width: 20 },
+  { key: 'Porcentaje_Reparto', header: 'Porcentaje_Reparto', type: 'percent', width: 18 },
+  { key: 'Es_Fila_Principal_Venta', header: 'Es_Fila_Principal_Venta', type: 'boolean', width: 22 },
+  { key: 'Monto_Venta_Prorrateado_O_Unico_USD', header: 'Monto_Venta_Prorrateado_O_Unico_USD', type: 'money', width: 34 },
+  { key: 'Monto_Venta_Referencia_USD', header: 'Monto_Venta_Referencia_USD', type: 'money', width: 26 },
+  COMMISSION_STATUS_COLUMN,
+]
+
+const CONSOLIDATED_BENEFICIARY = 'Consolidado Venta'
+
+// Default order: Fecha_Cierre_Venta DESC, Area_Gerencia ASC, Monto_Venta_USD DESC.
+const compareMasterSales = (a: MockSale, b: MockSale) => (
+  b.date.getTime() - a.date.getTime()
+  || a.profile.area.localeCompare(b.profile.area, 'es')
+  || b.amount - a.amount
+)
+
+const saleBaseRow = (sale: MockSale, beneficiary: string, commissionUsd: number): ExportRow => ({
+  Anio: sale.year,
+  Mes: sale.month,
+  Area_Gerencia: sale.profile.area,
+  Gerente_Responsable: sale.profile.manager,
+  Lider_Comercial: sale.profile.leader,
+  Ejecutivo_Responsable: sale.profile.executive,
+  Beneficiario_Comision: beneficiary,
+  Cliente_Razon_Social: sale.profile.client,
+  Clasificacion_Cliente: sale.profile.clientClass,
+  Tipo_Contratacion: sale.profile.contractType,
+  Tipo_Venta: sale.profile.commissionType,
+  Vertice_Solucion: sale.profile.solution,
+  Producto_Concreto: sale.profile.product,
+  Fecha_Cierre_Venta: formatIsoDate(sale.date),
+  Monto_Venta_USD: round2(sale.amount),
+  Monto_Cobrado_USD: round2(sale.collected),
+  Comision_Generada_USD: round2(commissionUsd),
+})
+
+// EXP-01 columns are named *_USD by specification, so amounts stay in USD regardless of the selected display currency.
 const buildMasterReport = (filters: ExportFilters): ExportTable => {
-  const cur = currencyLabel(filters)
-  const columns: ExportColumn[] = [
-    { key: 'saleId', header: 'ID venta', type: 'text', width: 18 },
-    { key: 'saleDate', header: 'Fecha venta', type: 'date', width: 13 },
-    { key: 'closingPeriod', header: 'Período cierre', type: 'text', width: 14 },
-    { key: 'client', header: 'Cliente', type: 'text', width: 24 },
-    { key: 'solution', header: 'Producto / Solución', type: 'text', width: 22 },
-    { key: 'area', header: 'Área', type: 'text', width: 20 },
-    { key: 'commissionType', header: 'Tipo de comisión', type: 'text', width: 16 },
-    { key: 'commissionStatus', header: 'Estado de comisión', type: 'text', width: 22 },
-    { key: 'beneficiary', header: 'Beneficiario', type: 'text', width: 22 },
-    { key: 'role', header: 'Rol', type: 'text', width: 20 },
-    { key: 'share', header: 'Participación %', type: 'percent', width: 15 },
-    { key: 'saleAmount', header: `Monto venta (${cur})`, type: 'money', width: 18 },
-    { key: 'attributedSale', header: `Venta atribuida (${cur})`, type: 'money', width: 20 },
-    { key: 'commission', header: `Comisión beneficiario (${cur})`, type: 'money', width: 24 },
-  ]
-  // The sale amount appears only on the first beneficiary line so column sums never double-count a sale.
-  const rows: ExportRow[] = scopedSales(filters).flatMap((sale) => sale.profile.beneficiaries.map((beneficiary, index) => ({
-    saleId: sale.id,
-    saleDate: formatIsoDate(sale.date),
-    closingPeriod: `${sale.year}-${pad2(sale.month)}`,
-    client: sale.profile.client,
-    solution: sale.profile.solution,
-    area: sale.profile.area,
-    commissionType: sale.profile.commissionType,
-    commissionStatus: sale.status,
-    beneficiary: beneficiary.name,
-    role: beneficiary.role,
-    share: beneficiary.share,
-    saleAmount: index === 0 ? toCurrency(sale.amount, filters) : null,
-    attributedSale: toCurrency(sale.amount * beneficiary.share, filters),
-    commission: toCurrency(sale.commission * beneficiary.share, filters),
-  })))
-  return { sheetName: 'EXP-01 Cuadro Maestro', columns, rows, scopeNote: `${cumulativeNote(filters)}. Una línea por venta y beneficiario; el monto de venta se informa solo en la primera línea de cada venta.` }
+  const sales = [...scopedSales(filters)].sort(compareMasterSales)
+
+  const saleRows: ExportRow[] = sales.map((sale) => ({
+    ...saleBaseRow(sale, CONSOLIDATED_BENEFICIARY, sale.commission),
+    Estado_Comision: sale.status,
+  }))
+
+  const beneficiaryRows: ExportRow[] = sales.flatMap((sale) => sale.profile.beneficiaries.map((beneficiary, index) => {
+    const isPrincipal = index === 0
+    return {
+      ...saleBaseRow(sale, beneficiary.name, sale.commission * beneficiary.share),
+      Rol_Beneficiario: beneficiary.role,
+      Porcentaje_Reparto: beneficiary.share,
+      Es_Fila_Principal_Venta: isPrincipal ? 'TRUE' : 'FALSE',
+      Monto_Venta_Prorrateado_O_Unico_USD: isPrincipal ? round2(sale.amount) : 0,
+      Monto_Venta_Referencia_USD: round2(sale.amount),
+      Estado_Comision: sale.status,
+    }
+  }))
+
+  const detailSheet: ExportSheet = { sheetName: 'Ventas_Detalle', columns: [...MASTER_SALE_COLUMNS, COMMISSION_STATUS_COLUMN], rows: saleRows }
+  const beneficiarySheet: ExportSheet = { sheetName: 'Comisiones_Por_Beneficiario', columns: MASTER_BENEFICIARY_COLUMNS, rows: beneficiaryRows }
+
+  return {
+    ...beneficiarySheet,
+    sheets: [detailSheet, beneficiarySheet],
+    recordCounts: [
+      ['Registros Ventas_Detalle', String(saleRows.length)],
+      ['Registros Comisiones_Por_Beneficiario', String(beneficiaryRows.length)],
+    ],
+    scopeNote: `${cumulativeNote(filters)}. Ventas_Detalle: 1 fila = 1 venta verificada. Comisiones_Por_Beneficiario: 1 fila = venta × beneficiario × regla; para totalizar ventas sume Monto_Venta_Prorrateado_O_Unico_USD (solo la fila principal lleva el monto). Montos en USD. Orden: Fecha_Cierre_Venta DESC, Area_Gerencia ASC, Monto_Venta_USD DESC.`,
+  }
 }
 
 const buildSolutionMonthReport = (filters: ExportFilters): ExportTable => {
@@ -310,12 +386,13 @@ const formatCsvCell = (value: ExportCellValue, type: ExportColumnType) => {
   if (typeof value === 'string') return csvEscape(value)
   if (!Number.isFinite(value)) return ''
   if (type === 'integer') return String(Math.round(value))
+  if (type === 'boolean') return value === 1 ? 'TRUE' : 'FALSE'
   if (type === 'percent') return (value * 100).toFixed(2)
   return value.toFixed(2)
 }
 
 export const buildCsv = (table: ExportTable) => {
-  const header = table.columns.map((column) => csvEscape(column.type === 'percent' && !column.header.includes('%') ? `${column.header} %` : column.header)).join(',')
+  const header = table.columns.map((column) => csvEscape(column.header)).join(',')
   const lines = table.rows.map((row) => table.columns.map((column) => formatCsvCell(row[column.key] ?? null, column.type)).join(','))
   return `\uFEFF${[header, ...lines].join('\r\n')}\r\n`
 }
@@ -326,10 +403,12 @@ const XLSX_FORMATS: Record<ExportColumnType, string | undefined> = {
   money: '#,##0.00',
   percent: '0.00%',
   integer: '0',
+  boolean: undefined,
 }
 
-const toExcelValue = (value: ExportCellValue, type: ExportColumnType): string | number | Date | null => {
+const toExcelValue = (value: ExportCellValue, type: ExportColumnType): string | number | boolean | Date | null => {
   if (value === null || value === undefined || value === '') return null
+  if (type === 'boolean') return value === 'TRUE' || value === 1
   if (type === 'date' && typeof value === 'string') {
     const [year, month, day] = value.split('-').map(Number)
     return year && month && day ? new Date(Date.UTC(year, month - 1, day)) : value
@@ -343,17 +422,20 @@ export const buildXlsx = async (report: ExportReportDefinition, table: ExportTab
   workbook.creator = context.user
   workbook.created = context.generatedAt
 
-  const sheet = workbook.addWorksheet(table.sheetName.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] })
-  sheet.columns = table.columns.map((column) => ({ header: column.header, key: column.key, width: column.width ?? 16, style: XLSX_FORMATS[column.type] ? { numFmt: XLSX_FORMATS[column.type] } : {} }))
-  table.rows.forEach((row) => {
-    sheet.addRow(Object.fromEntries(table.columns.map((column) => [column.key, toExcelValue(row[column.key] ?? null, column.type)])))
+  const dataSheets = table.sheets && table.sheets.length > 0 ? table.sheets : [table]
+  dataSheets.forEach((dataSheet) => {
+    const sheet = workbook.addWorksheet(dataSheet.sheetName.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] })
+    sheet.columns = dataSheet.columns.map((column) => ({ header: column.header, key: column.key, width: column.width ?? 16, style: XLSX_FORMATS[column.type] ? { numFmt: XLSX_FORMATS[column.type] } : {} }))
+    dataSheet.rows.forEach((row) => {
+      sheet.addRow(Object.fromEntries(dataSheet.columns.map((column) => [column.key, toExcelValue(row[column.key] ?? null, column.type)])))
+    })
+    const headerRow = sheet.getRow(1)
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E2B58' } }
+    headerRow.alignment = { vertical: 'middle' }
+    headerRow.height = 20
+    sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: Math.max(1, dataSheet.columns.length) } }
   })
-  const headerRow = sheet.getRow(1)
-  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
-  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E2B58' } }
-  headerRow.alignment = { vertical: 'middle' }
-  headerRow.height = 20
-  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: Math.max(1, table.columns.length) } }
 
   const metadata = workbook.addWorksheet('Metadatos_Corte')
   metadata.columns = [{ header: 'Campo', key: 'field', width: 28 }, { header: 'Valor', key: 'value', width: 70 }]
@@ -363,7 +445,7 @@ export const buildXlsx = async (report: ExportReportDefinition, table: ExportTab
     ['Usuario', context.user],
     ...describeFilters(context.filters),
     ['Alcance', table.scopeNote],
-    ['Registros exportados', String(table.rows.length)],
+    ...(table.recordCounts ?? [['Registros exportados', String(table.rows.length)]]),
     ['Estado del reporte', report.postMvp ? 'Post-MVP / opcional al cierre' : 'MVP'],
   ]
   metadataRows.forEach(([field, value]) => metadata.addRow({ field, value }))
