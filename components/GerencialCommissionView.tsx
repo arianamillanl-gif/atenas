@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -33,8 +33,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -51,13 +49,14 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
+import { MonthlyAreaEvolutionChart } from '@/components/gerencial/MonthlyAreaEvolutionChart'
 
 type DashboardFilters = {
   year: string
   month: string
   area: string[]
   line: string
-  beneficiary: string
+  beneficiary: string[]
   type: string
   status: string
 }
@@ -89,6 +88,16 @@ const matchesAreaSelection = (selected: string[], area?: string) => (
 
 const formatAreaSelection = (selected: string[]) => (
   selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : `${selected.length} áreas seleccionadas`
+)
+const beneficiaryAliases: Record<string, string> = {
+  'María Fernanda Ruiz': 'María F. Ruiz',
+  'Ana Sofía Torres': 'Ana S. Torres',
+}
+const matchesBeneficiarySelection = (selected: string[], beneficiary?: string) => (
+  selected.length === 0 || (beneficiary !== undefined && (selected.includes(beneficiary) || selected.includes(beneficiaryAliases[beneficiary] ?? '')))
+)
+const formatBeneficiarySelection = (selected: string[]) => (
+  selected.length === 0 ? 'Todos' : selected.length === 1 ? selected[0] : `${selected.length} Beneficiarios`
 )
 const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const closedPeriodsByYear: Record<string, string[]> = {
@@ -129,22 +138,22 @@ const paidCommissions = [
 ]
 
 const kpis = [
-  { label: 'Pendientes de Activación', value: '$439,700', badge: '3 Casos', context: 'Activación', tone: 'text-slate-500 bg-slate-100', icon: Activity },
-  { label: 'En Revisión', value: '$2,431,500', badge: '5 Casos', context: 'Validación', tone: 'text-amber-700 bg-amber-50', icon: Search },
-  { label: 'Observadas', value: '$1,820,100', badge: '2 Casos', context: 'Con alertas', tone: 'text-rose-700 bg-rose-50', icon: AlertTriangle },
-  { label: 'Listas para Aprobación', value: '$1,987,200', badge: '5 Casos', context: 'Aprobación', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
-  { label: 'Pendientes de Pago', value: '$439,700', badge: '2 Casos', context: 'Pago pendiente', tone: 'text-orange-700 bg-orange-50', icon: CircleDollarSign },
-  { label: 'Pagadas', value: '$441,300', badge: '2 Casos', context: 'USD acumulado', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
-  { label: 'Congelado / Diferido', value: '$167,100', badge: '1 Caso', context: 'En espera', tone: 'text-violet-700 bg-violet-50', icon: AlertTriangle },
-  { label: 'Condición Global Vesper / Calidad', value: '91.4%', badge: '10 Casos', context: 'Obj. ≥ 95%', tone: 'text-blue-800 bg-blue-50', icon: BarChart3 },
+  { label: 'Pendientes de Activación', value: '$439,700', badge: '3 casos', context: 'Activación', tone: 'text-slate-500 bg-slate-100', icon: Activity },
+  { label: 'En Revisión', value: '$2,431,500', badge: '5 casos', context: 'Validación', tone: 'text-amber-700 bg-amber-50', icon: Search },
+  { label: 'Observadas', value: '$1,820,100', badge: '2 casos', context: 'Con alertas', tone: 'text-rose-700 bg-rose-50', icon: AlertTriangle },
+  { label: 'Listas para Aprobación', value: '$1,987,200', badge: '5 casos', context: 'Aprobación', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
+  { label: 'Pendientes de Pago', value: '$439,700', badge: '2 casos', context: 'Pago pendiente', tone: 'text-orange-700 bg-orange-50', icon: CircleDollarSign },
+  { label: 'Pagadas', value: '$441,300', badge: '2 casos', context: 'USD acumulado', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
+  { label: 'Congelado / Diferido', value: '$167,100', badge: '1 caso', context: 'En espera', tone: 'text-violet-700 bg-violet-50', icon: AlertTriangle },
+  { label: 'Condición Global Vesper / Calidad', value: '91.4%', badge: '10 casos', context: 'Obj. ≥ 95%', tone: 'text-blue-800 bg-blue-50', icon: BarChart3 },
 ]
 
 const exceptions = [
-  { title: 'Diferencias de conciliación', cases: 112, priority: 'Alta', amount: '$127,400', detail: 'Diferencias entre cobros aplicados, facturas y monto conciliado.' },
-  { title: 'Comisiones con pagos parciales', cases: 75, priority: 'Alta', amount: '$89,600', detail: 'Cobros parciales requieren recalcular la comisión liberable.' },
-  { title: 'Cobros adelantados con comisión diferida', cases: 41, priority: 'Media', amount: '$54,200', detail: 'El cobro anticipado requiere validación antes de liberar la comisión.' },
-  { title: 'Multipagos', cases: 28, priority: 'Media', amount: '$32,800', detail: 'Múltiples movimientos asociados a una misma factura.' },
-  { title: 'Pagos englobados', cases: 16, priority: 'Media', amount: '$21,400', detail: 'Pagos agrupados que necesitan asignación a cuentas por cobrar.' },
+  { code: 'EXC-CON-01', title: 'Diferencias de conciliación', cases: 112, priority: 'Alta', amount: '$127,400', detail: 'Diferencias entre cobros aplicados, facturas y monto conciliado.' },
+  { code: 'EXC-PPA-02', title: 'Comisiones con pagos parciales', cases: 75, priority: 'Alta', amount: '$89,600', detail: 'Cobros parciales requieren recalcular la comisión liberable.' },
+  { code: 'EXC-CAD-03', title: 'Cobros adelantados con comisión diferida', cases: 41, priority: 'Media', amount: '$54,200', detail: 'El cobro anticipado requiere validación antes de liberar la comisión.' },
+  { code: 'EXC-MPG-04', title: 'Multipagos', cases: 28, priority: 'Media', amount: '$32,800', detail: 'Múltiples movimientos asociados a una misma factura.' },
+  { code: 'EXC-PEN-05', title: 'Pagos englobados', cases: 16, priority: 'Media', amount: '$21,400', detail: 'Pagos agrupados que necesitan asignación a cuentas por cobrar.' },
 ]
 
 const closingProgress = [
@@ -182,16 +191,6 @@ const typeData = [
   { name: 'Geomarketing', value: 8, fill: 'var(--color-geomarketing)' },
 ]
 
-const monthlyData = [
-  { month: 'Ene', total: 1740000 },
-  { month: 'Feb', total: 1820000 },
-  { month: 'Mar', total: 1690000 },
-  { month: 'Abr', total: 1940000 },
-  { month: 'May', total: 2030000 },
-  { month: 'Jun', total: 2260000 },
-  { month: 'Jul', total: 2431500 },
-]
-
 const impactRows = [
   { name: 'Grupo Andino S.A.', type: 'Cliente', amount: 284500, area: 'Comercial', line: 'Consultoría', beneficiary: 'María F. Ruiz', commissionType: 'Renovación', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
   { name: 'Inversiones Litoral', type: 'Cliente', amount: 198240, area: 'Operaciones', line: 'Venta Nueva', beneficiary: 'Carlos Mendoza', commissionType: 'Venta Nueva', commissionStatus: 'GENERADA', period: 'Julio 2026' },
@@ -225,7 +224,6 @@ const typeConfig = {
   gerencial: { label: 'Gerencial', color: 'var(--chart-4)' },
   geomarketing: { label: 'Geomarketing', color: 'var(--chart-5)' },
 } satisfies ChartConfig
-const monthlyConfig = { total: { label: 'Total de comisiones', color: 'var(--chart-1)' } } satisfies ChartConfig
 
 const vertexSales = [
   { product: 'Consultoría ERP – Fase I', vertex: 'Consultoría y Tecnología', classification: 'Dentro del vértice', salesCount: 18, amount: 284500, area: 'Comercial', line: 'Consultoría', beneficiary: 'María F. Ruiz', commissionType: 'Renovación', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
@@ -245,6 +243,40 @@ const vertexPotRows = [
 const vertexColors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 const USD_TO_BS_REFERENCE_RATE = 36.5
 const formatMoney = (value: number) => `$${value.toLocaleString('en-US')}`
+
+const exceptionClientRecords: Record<string, { client: string; cases: number; amount: number }[]> = {
+  'Diferencias de conciliación': [
+    { client: 'Grupo Andino S.A.', cases: 38, amount: 44200 },
+    { client: 'Inversiones Litoral', cases: 31, amount: 35800 },
+    { client: 'Red Médica Nacional', cases: 25, amount: 28600 },
+    { client: 'Constructora Norte', cases: 18, amount: 18800 },
+  ],
+  'Comisiones con pagos parciales': [
+    { client: 'Inversiones Litoral', cases: 29, amount: 34600 },
+    { client: 'Logística Integral', cases: 26, amount: 31200 },
+    { client: 'Grupo Andino S.A.', cases: 20, amount: 23800 },
+  ],
+  'Cobros adelantados con comisión diferida': [
+    { client: 'Red Médica Nacional', cases: 22, amount: 29400 },
+    { client: 'Constructora Norte', cases: 19, amount: 24800 },
+  ],
+  Multipagos: [
+    { client: 'Grupo Andino S.A.', cases: 16, amount: 18900 },
+    { client: 'Logística Integral', cases: 12, amount: 13900 },
+  ],
+  'Pagos englobados': [
+    { client: 'Constructora Norte', cases: 9, amount: 12100 },
+    { client: 'Inversiones Litoral', cases: 7, amount: 9300 },
+  ],
+}
+
+const formatCaseCount = (count: number) => `${count} ${count === 1 ? 'caso' : 'casos'}`
+const exceptionPriorityTone: Record<string, { icon: string; badge: string }> = {
+  Alta: { icon: 'bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100', badge: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-100' },
+  Media: { icon: 'bg-amber-50 text-amber-600', badge: 'bg-amber-50 text-amber-800' },
+}
+
+const normalizeSearchText = (value?: string | null) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency === 'USD'
   ? `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   : `Bs. ${(value * USD_TO_BS_REFERENCE_RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -320,7 +352,7 @@ function AppliedFiltersSummary({ filters }: { filters: DashboardFilters }) {
     ['Mes', filters.year === 'Todos' ? 'Todos' : filters.month],
     ['Área', formatAreaSelection(filters.area)],
     ['Solución comercial', filters.line],
-    ['Beneficiario', filters.beneficiary],
+    ['Beneficiario', formatBeneficiarySelection(filters.beneficiary)],
     ['Tipo de comisión', filters.type],
     ['Estado de comisión', filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)],
   ]
@@ -387,6 +419,90 @@ function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onC
   )
 }
 
+const beneficiaryFilterOptions = Array.from(new Set(tableRows.map((row) => row.beneficiary))).sort((a, b) => a.localeCompare(b, 'es'))
+const BENEFICIARY_SEARCH_THRESHOLD = 5
+
+function BeneficiaryMultiSelectFilter({ selected, options, onChange }: { selected: string[]; options: string[]; onChange: (value: string[]) => void }) {
+  const [query, setQuery] = useState('')
+  const visibleOptions = options.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase()))
+  const toggleOption = (option: string) => {
+    const next = selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option]
+    onChange(next.length === options.length ? [] : next)
+  }
+  return (
+    <div className={filterFieldClassName}>
+      <span id="beneficiary-filter-label" className={filterLabelClassName}>Beneficiario</span>
+      <div className="relative">
+        <DropdownMenu onOpenChange={(open) => { if (!open) setQuery('') }}>
+          <DropdownMenuTrigger aria-labelledby="beneficiary-filter-label" className={`relative flex h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 data-popup-open:border-[#1e2b58] pr-8`}>
+            <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{formatBeneficiarySelection(selected)}</span>
+            {selected.length <= 1 && <FilterChevron />}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="z-30 w-72 min-w-(--anchor-width) rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
+            {options.length > BENEFICIARY_SEARCH_THRESHOLD && (
+              <label className="mb-1 flex h-8 items-center gap-2 rounded-lg border border-slate-200 px-2.5 text-slate-400 focus-within:border-[#1e2b58]">
+                <Search aria-hidden="true" className="size-3.5 shrink-0" />
+                <input
+                  aria-label="Buscar beneficiario"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  placeholder="Buscar beneficiario..."
+                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
+                />
+              </label>
+            )}
+            <DropdownMenuItem
+              role="menuitemcheckbox"
+              aria-checked={selected.length === 0}
+              closeOnClick={false}
+              onClick={() => onChange([])}
+              className="gap-2.5 rounded-lg px-2 py-2 text-xs text-slate-700 focus:bg-slate-50 focus:text-slate-900"
+            >
+              <span aria-hidden="true" className={`flex w-4 h-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${selected.length === 0 ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`}>
+                {selected.length === 0 && <Check className="size-3" strokeWidth={3} />}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">Todos</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-1 bg-slate-100" />
+            <div className="max-h-60 overflow-y-auto">
+              {visibleOptions.map((option) => {
+                const isChecked = selected.includes(option)
+                return (
+                  <DropdownMenuItem
+                    key={option}
+                    role="menuitemcheckbox"
+                    aria-checked={isChecked}
+                    closeOnClick={false}
+                    onClick={() => toggleOption(option)}
+                    className="gap-2.5 rounded-lg px-2 py-2 text-xs text-slate-700 focus:bg-slate-50 focus:text-slate-900"
+                  >
+                    <span aria-hidden="true" className={`flex w-4 h-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${isChecked ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`}>
+                      {isChecked && <Check className="size-3" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{option}</span>
+                  </DropdownMenuItem>
+                )
+              })}
+              {visibleOptions.length === 0 && <p className="px-2 py-3 text-center text-xs text-slate-400">Sin coincidencias</p>}
+            </div>
+            <DropdownMenuSeparator className="my-1 bg-slate-100" />
+            <div className="flex items-center justify-between gap-2 px-2 py-1">
+              <span className="text-[10px] tabular-nums text-slate-500">{selected.length} de {options.length} seleccionados</span>
+              <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="rounded-md px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"><span className="text-[11px] font-semibold">Limpiar</span></button>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {selected.length > 1 && (
+          <button type="button" onClick={() => onChange([])} aria-label="Limpiar selección de beneficiarios" title="Limpiar selección" className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#1A1446]">
+            <X aria-hidden="true" className="size-3" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function formatCommissionStatus(status: string) {
   const labels: Record<string, string> = {
     ACTIVADA: 'Activada',
@@ -423,7 +539,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
 }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
-  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
+  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${formatBeneficiarySelection(filters.beneficiary)} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
@@ -490,10 +606,31 @@ function CommissionTooltip({
 }
 
 export default function GerencialCommissionView() {
-  const [filters, setFilters] = useState<DashboardFilters>({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const [filters, setFilters] = useState<DashboardFilters>({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
   const [view, setView] = useState<'control' | 'analysis' | 'vertex-sales'>('control')
   const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
+  const [hierarchyTable, setHierarchyTable] = useState<HTMLDivElement | null>(null)
+  const [isScrolledDown, setIsScrolledDown] = useState(false)
+  const [isTableNearFloatingButton, setIsTableNearFloatingButton] = useState(false)
+  useEffect(() => {
+    const handleScroll = () => setIsScrolledDown(window.scrollY > 400)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+  useEffect(() => {
+    const table = hierarchyTable
+    if (!table) {
+      setIsTableNearFloatingButton(false)
+      return
+    }
+    // Only the bottom strip of the viewport, where the floating button sits, counts as overlap.
+    const observer = new IntersectionObserver(([entry]) => setIsTableNearFloatingButton(entry.isIntersecting), { rootMargin: '-88% 0px 0px 0px' })
+    observer.observe(table)
+    return () => observer.disconnect()
+  }, [hierarchyTable])
+  const showBackToTop = isScrolledDown && !isTableNearFloatingButton
   const [exceptionSearch, setExceptionSearch] = useState('')
   const [exceptionPriority, setExceptionPriority] = useState('Todas')
   const [selectedException, setSelectedException] = useState<string | null>(null)
@@ -516,16 +653,59 @@ export default function GerencialCommissionView() {
     setHierarchyPage(0)
   }
 
-  const filteredExceptions = useMemo(() => exceptions.filter((item) => {
-    const matchesPriority = exceptionPriority === 'Todas' || item.priority === exceptionPriority
-    return matchesPriority && item.title.toLowerCase().includes(exceptionSearch.toLowerCase())
-  }), [exceptionPriority, exceptionSearch])
+  const globalExceptionRecords = useMemo(() => {
+    const matchesClientProfile = (client?: string | null) => {
+      const profile = impactRows.find((row) => row.name === client)
+      return profile !== undefined
+        && matchesPeriodSelection(filters.year, filters.month, profile.period)
+        && matchesAreaSelection(filters.area, profile.area)
+        && (filters.line === 'Todos' || profile.line === filters.line)
+        && matchesBeneficiarySelection(filters.beneficiary, profile.beneficiary)
+        && matchesCommissionType(filters.type, profile.commissionType)
+        && (filters.status === 'Todos' || profile.commissionStatus === filters.status)
+    }
+    return exceptions.flatMap((item) => (exceptionClientRecords[item.title] ?? [])
+      .filter((record) => matchesClientProfile(record.client))
+      .map((record) => ({
+        key: `${item.code}-${record.client ?? 'sin-cliente'}`,
+        code: item.code,
+        title: item.title,
+        priority: item.priority,
+        client: record.client?.trim() || 'Cliente sin nombre',
+        cases: record.cases ?? 0,
+        amount: record.amount ?? 0,
+      })))
+  }, [filters])
+  const globalScopedExceptions = useMemo(() => exceptions.flatMap((item) => {
+    const records = globalExceptionRecords.filter((record) => record.code === item.code)
+    if (records.length === 0) return []
+    return [{
+      ...item,
+      cases: records.reduce((total, record) => total + record.cases, 0),
+      amount: formatMoney(records.reduce((total, record) => total + record.amount, 0)),
+    }]
+  }), [globalExceptionRecords])
+  const exceptionQuery = normalizeSearchText(exceptionSearch)
+  const matchesExceptionPriority = (priority: string) => exceptionPriority === 'Todas' || priority === exceptionPriority
+  const filteredExceptions = useMemo(() => globalScopedExceptions.filter((item) => (
+    exceptionPriority === 'Todas' || item.priority === exceptionPriority
+  )), [globalScopedExceptions, exceptionPriority])
+  const matchedExceptionRecords = useMemo(() => globalExceptionRecords.filter((record) => (
+    (exceptionPriority === 'Todas' || record.priority === exceptionPriority)
+    && [record.code, record.title, record.client].some((field) => normalizeSearchText(field).includes(exceptionQuery))
+  )), [globalExceptionRecords, exceptionPriority, exceptionQuery])
+  const visibleExceptionTotals = exceptionQuery
+    ? { cases: matchedExceptionRecords.reduce((total, record) => total + record.cases, 0), amount: matchedExceptionRecords.reduce((total, record) => total + record.amount, 0) }
+    : { cases: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.cases, 0), amount: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.amount, 0) }
+  const exceptionModalEmptyMessage = exceptionQuery
+    ? `No se encontraron excepciones para "${exceptionSearch.trim()}".`
+    : globalScopedExceptions.length === 0 ? 'No hay excepciones para los filtros aplicados.' : 'No hay excepciones con esta prioridad para los filtros aplicados.'
 
   const filteredTableRows = useMemo(() => tableRows.filter((row) => {
     const matchesText = `${row.client} ${row.beneficiary}`.toLowerCase().includes(tableSearch.toLowerCase())
     const matchesTab = tableFilter === 'Todos' || (tableFilter === 'Pendientes' ? row.state === 'Pendiente' : row.state === tableFilter)
     const matchesArea = matchesAreaSelection(filters.area, row.area)
-    const matchesBeneficiary = filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary
+    const matchesBeneficiary = matchesBeneficiarySelection(filters.beneficiary, row.beneficiary)
     const matchesType = matchesCommissionType(filters.type, row.type)
     const matchesStatus = filters.status === 'Todos' || row.commissionStatus === filters.status
     return matchesText && matchesTab && matchesArea && matchesBeneficiary && matchesType && matchesStatus
@@ -534,15 +714,15 @@ export default function GerencialCommissionView() {
   const filteredPaidCommissions = useMemo(() => paidCommissions.filter((commission) => (
     (filters.status === 'Todos' || filters.status === 'PAGADA')
     && (matchesAreaSelection(filters.area, commission.area))
-    && (filters.beneficiary === 'Todos' || commission.beneficiary === filters.beneficiary)
+    && matchesBeneficiarySelection(filters.beneficiary, commission.beneficiary)
     && (matchesCommissionType(filters.type, commission.type))
   )), [filters.area, filters.beneficiary, filters.status, filters.type])
   const paidKpiAmount = filteredPaidCommissions.reduce((total, commission) => total + commission.amount, 0)
-  const paidKpi = { value: formatMoney(paidKpiAmount), badge: `${filteredPaidCommissions.length} ${filteredPaidCommissions.length === 1 ? 'Caso' : 'Casos'}`, context: 'USD acumulado' }
+  const paidKpi = { value: formatMoney(paidKpiAmount), badge: `${filteredPaidCommissions.length} ${filteredPaidCommissions.length === 1 ? 'caso' : 'casos'}`, context: 'USD acumulado' }
 
   const matchesAnalyticsFilters = (item: { name: string; amount: number; commissionTypes: string[]; commissionStatuses: string[]; area?: string }) => (
     (matchesAreaSelection(filters.area, item.area))
-    && (filters.beneficiary === 'Todos' || item.name === filters.beneficiary || item.name === 'María Fernanda Ruiz' && filters.beneficiary === 'María F. Ruiz' || item.name === 'Ana Sofía Torres' && filters.beneficiary === 'Ana S. Torres')
+    && matchesBeneficiarySelection(filters.beneficiary, item.name)
     && (matchesCommissionType(filters.type, item.commissionTypes))
     && (filters.status === 'Todos' || item.commissionStatuses.includes(filters.status))
   )
@@ -566,7 +746,7 @@ export default function GerencialCommissionView() {
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
-    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (matchesBeneficiarySelection(filters.beneficiary, row.beneficiary))
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
@@ -576,7 +756,7 @@ export default function GerencialCommissionView() {
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
-    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (matchesBeneficiarySelection(filters.beneficiary, row.beneficiary))
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
@@ -586,17 +766,33 @@ export default function GerencialCommissionView() {
     fill: vertexColors[index % vertexColors.length],
   }))
   const vertexSalesTotal = filteredVertexSales.reduce((total, row) => total + row.amount, 0)
+  const matchesNonAreaFilters = (row: { line: string; beneficiary: string; commissionType: string; commissionStatus: string }) => (
+    (filters.line === 'Todos' || row.line === filters.line)
+    && matchesBeneficiarySelection(filters.beneficiary, row.beneficiary)
+    && matchesCommissionType(filters.type, row.commissionType)
+    && (filters.status === 'Todos' || row.commissionStatus === filters.status)
+  )
+  const shareOfTotal = (rows: { amount: number; line: string; beneficiary: string; commissionType: string; commissionStatus: string }[]) => {
+    const total = rows.reduce((sum, row) => sum + (Number.isFinite(row.amount) ? row.amount : 0), 0)
+    const matched = rows.filter(matchesNonAreaFilters).reduce((sum, row) => sum + (Number.isFinite(row.amount) ? row.amount : 0), 0)
+    return total > 0 ? matched / total : 0
+  }
+  const salesEvolutionScale = shareOfTotal(vertexSales)
+  const commissionEvolutionScale = shareOfTotal(impactRows)
   const filteredVertexPotRows = vertexPotRows.filter((row) => (
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
-    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (matchesBeneficiarySelection(filters.beneficiary, row.beneficiary))
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
 
-  const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
-  const clearFilters = () => setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'beneficiary' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
+  const clearFilters = () => {
+    setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
+    setExceptionSearch('')
+  }
 
   const exportImpactCsv = () => {
     const headers = ['Ranking', 'Entidad', 'Categoria', 'Periodo', 'Area', 'Tipo_Comision', 'Estado_Comision', 'Monto_USD', 'Porcentaje_Incidencia']
@@ -630,7 +826,7 @@ export default function GerencialCommissionView() {
           <PeriodFilter year={filters.year} month={filters.month} onChange={(value) => setFilters((current) => ({ ...current, ...value }))} />
           <AreaMultiSelectFilter selected={filters.area} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
           <SelectFilter label="Solución comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
-          <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
+          <BeneficiaryMultiSelectFilter selected={filters.beneficiary} options={beneficiaryFilterOptions} onChange={(value) => setFilters((current) => ({ ...current, beneficiary: value }))} />
           <SelectFilter label="Tipo de comisión" value={commissionTypes.includes(filters.type) ? filters.type : 'Todos'} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
           <SelectFilter label="Estado de comisión" value={filters.status} options={['Todos', ...commissionStatuses]} onChange={(value) => setFilter('status', value)} />
           <button type="button" onClick={clearFilters} className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#1A1446]">
@@ -652,7 +848,7 @@ export default function GerencialCommissionView() {
             <Activity aria-hidden="true" className="size-4" /> Análisis y Trazabilidad
           </button>
         </div>
-        {view === 'vertex-sales' && <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {(view === 'vertex-sales' || view === 'analysis') && <div className="flex shrink-0 flex-wrap items-center gap-2">
           <span className="whitespace-nowrap text-xs tabular-nums text-slate-500">1 USD = Bs. {USD_TO_BS_REFERENCE_RATE.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span>
           <div role="group" aria-label="Moneda de visualización" className="inline-flex w-fit rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             {(['USD', 'Bs.'] as const).map((currency) => <button key={currency} type="button" aria-pressed={salesCurrency === currency} onClick={() => setSalesCurrency(currency)} className={`min-w-12 rounded-md px-2.5 py-1 text-xs font-semibold transition ${salesCurrency === currency ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{currency}</button>)}
@@ -693,12 +889,18 @@ export default function GerencialCommissionView() {
                   Ver detalle <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
               </div>
-              <div className="divide-y divide-slate-100">
-                {exceptions.map((item) => (
+              <div className="divide-y divide-slate-100" aria-live="polite">
+                {globalScopedExceptions.length === 0 && (
+                  <div role="status" className="mt-1 flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-8 text-center">
+                    <AlertTriangle aria-hidden="true" className="size-5 text-slate-400" />
+                    <p className="text-pretty text-xs leading-relaxed text-slate-500">No hay excepciones para los filtros aplicados.</p>
+                  </div>
+                )}
+                {globalScopedExceptions.map((item) => (
                   <button key={item.title} type="button" onClick={() => { setSelectedException(item.title); setExceptionOpen(true) }} className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-slate-50/70">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"><AlertTriangle aria-hidden="true" className="size-4" /></span>
-                    <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{item.title}</strong><span className="text-[10px] text-slate-500">{item.cases} casos</span></span>
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priority === 'Alta' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>{item.priority}</span>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                    <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{item.title}</strong><span className="text-[10px] tabular-nums text-slate-500">{formatCaseCount(item.cases)}</span></span>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).badge}`}>{item.priority}</span>
                     <strong className="w-[76px] shrink-0 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
                   </button>
                 ))}
@@ -715,10 +917,10 @@ export default function GerencialCommissionView() {
                   <div key={item.label}>
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
                       <span className="font-semibold text-slate-700">{item.label}</span>
-                      <span className="text-slate-500">{item.count} comisiones · {item.percent}%</span>
+                      <span className="tabular-nums text-slate-500">{item.count} comisiones · {item.percent}%</span>
                       <strong className="ml-auto tabular-nums text-slate-900">{item.amount}</strong>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${item.percent}%`, backgroundColor: item.color }} /></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full min-w-1.5 rounded-full" style={{ width: `${item.percent}%`, backgroundColor: item.color }} /></div>
                   </div>
                 ))}
               </div>
@@ -758,7 +960,7 @@ export default function GerencialCommissionView() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div ref={setHierarchyTable} className="max-w-full overflow-x-auto overscroll-x-contain rounded-lg">
               <table className="w-full min-w-[1120px] text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-[11px] font-semibold tracking-wider uppercase text-slate-400">
@@ -850,23 +1052,12 @@ export default function GerencialCommissionView() {
             </ChartCard>
           </div>
 
+          <MonthlyAreaEvolutionChart metric="sales" title="Evolución mensual de ventas" description="Ventas netas por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={salesEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
+
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 xl:col-span-3">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div><h2 className="text-sm font-bold text-slate-900">Evolución mensual</h2><p className="mt-1 text-[11px] text-slate-500">Histórico de cierre por comisiones · Ene – Jul 2026</p></div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">+7.6%</span>
-              </div>
-              <ChartContainer config={monthlyConfig} className="h-[245px] w-full aspect-auto">
-                <AreaChart data={monthlyData} margin={{ left: 2, right: 10, top: 10, bottom: 0 }}>
-                  <defs><linearGradient id="commission-monthly-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-total)" stopOpacity={0.24} /><stop offset="95%" stopColor="var(--color-total)" stopOpacity={0.01} /></linearGradient></defs>
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
-                  <YAxis hide domain={['dataMin - 100000', 'dataMax + 100000']} />
-                  <Tooltip content={<ChartTooltipContent formatter={(value) => formatMoney(Number(value))} />} />
-                  <Area type="monotone" dataKey="total" stroke="var(--color-total)" strokeWidth={2.5} fill="url(#commission-monthly-fill)" />
-                </AreaChart>
-              </ChartContainer>
-            </section>
+            <div className="xl:col-span-3">
+              <MonthlyAreaEvolutionChart metric="commissions" title="Evolución mensual de comisiones" description="Histórico de cierre por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={commissionEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
+            </div>
 
             <div className="xl:col-span-2">
               <ChartCard title="Impacto en Cierre de Comisiones" filters={filters} rows={sortedImpactRows.map((row) => ({ name: row.name, amount: row.amount }))} sortMode={analyticsSort.impact} onSort={(mode) => setAnalyticsSortMode('impact', mode)} exportData={exportImpactCsv} filename="impacto-cierre-comisiones.csv">
@@ -970,7 +1161,7 @@ export default function GerencialCommissionView() {
         </div>
       )}
 
-      <button type="button" aria-label="Volver arriba" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="fixed bottom-6 right-6 z-20 grid size-10 place-items-center rounded-full bg-[#1e2b58] text-white shadow-lg transition hover:bg-[#2a3b74] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2"><ArrowUp aria-hidden="true" className="size-4" /></button>
+      <button type="button" aria-label="Volver arriba" aria-hidden={!showBackToTop} tabIndex={showBackToTop ? 0 : -1} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-6 right-6 z-20 grid size-10 ${showBackToTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'} place-items-center rounded-full bg-[#1e2b58] text-white shadow-lg transition hover:bg-[#2a3b74] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2`}><ArrowUp aria-hidden="true" className="size-4" /></button>
 
       {exceptionOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExceptionOpen(false) }}>
@@ -980,23 +1171,72 @@ export default function GerencialCommissionView() {
               <button type="button" aria-label="Cerrar detalle de excepciones" onClick={() => setExceptionOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"><X className="size-4" /></button>
             </header>
             <div className="mx-5 mt-4 rounded-xl bg-[#1e2b58] px-4 py-3 text-white md:mx-6">
-              <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-indigo-200">IMPACTO TOTAL EN EXCEPCIONES</span><strong className="mt-1 block text-lg font-bold">262 casos · $333,600</strong>
+              <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-indigo-200">IMPACTO TOTAL EN EXCEPCIONES</span><strong className="mt-1 block text-lg font-bold tabular-nums">{formatCaseCount(visibleExceptionTotals.cases)} · {formatMoney(visibleExceptionTotals.amount)}</strong>
             </div>
             <div className="flex flex-col gap-3 px-5 py-4 md:px-6">
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400"><Search aria-hidden="true" className="size-4 shrink-0" /><input autoFocus aria-label="Buscar excepción" value={exceptionSearch} onChange={(event) => setExceptionSearch(event.target.value)} placeholder="Buscar excepción..." className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400" /></label>
+              <label className="flex h-10 items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3.5 text-slate-500 transition focus-within:border-[#1e2b58] focus-within:ring-2 focus-within:ring-indigo-100">
+                <Search aria-hidden="true" className="size-4 shrink-0" />
+                <input
+                  autoFocus
+                  type="search"
+                  aria-label="Buscar por código, regla o cliente"
+                  value={exceptionSearch}
+                  onChange={(event) => setExceptionSearch(event.target.value)}
+                  placeholder="Buscar código, regla o cliente..."
+                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {exceptionSearch && (
+                  <button type="button" onClick={() => setExceptionSearch('')} aria-label="Limpiar búsqueda" title="Limpiar búsqueda" className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[#1A1446] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
+                    <X aria-hidden="true" className="size-3.5" />
+                  </button>
+                )}
+              </label>
               <div role="group" aria-label="Filtrar por prioridad" className="flex gap-2 overflow-x-auto">
                 {['Todas', 'Alta', 'Media'].map((item) => <button key={item} type="button" aria-pressed={exceptionPriority === item} onClick={() => setExceptionPriority(item)} className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-semibold transition ${exceptionPriority === item ? 'border-[#1e2b58] bg-[#1e2b58] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{item === 'Todas' ? 'Todas' : `${item} prioridad`}</button>)}
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 md:px-6">
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                {filteredExceptions.map((item) => <button key={item.title} type="button" aria-pressed={selectedException === item.title} onClick={() => setSelectedException(item.title)} className={`flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === item.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"><AlertTriangle aria-hidden="true" className="size-4" /></span>
-                  <span className="min-w-0 flex-1"><strong className="block text-xs font-semibold text-slate-800">{item.title}</strong><span className="mt-1 block text-[10px] leading-4 text-slate-500">{item.detail}</span><span className="mt-1.5 block text-[10px] font-medium text-slate-500">{item.cases} casos</span></span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priority === 'Alta' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>{item.priority}</span>
-                  <strong className="w-[76px] shrink-0 pt-1 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
-                </button>)}
-                {filteredExceptions.length === 0 && <p className="px-4 py-8 text-center text-xs text-slate-500">No se encontraron excepciones.</p>}
+              {exceptionQuery && matchedExceptionRecords.length > 0 && (
+                <p aria-live="polite" className="mb-2 text-[11px] tabular-nums text-slate-500">{matchedExceptionRecords.length} {matchedExceptionRecords.length === 1 ? 'registro coincidente' : 'registros coincidentes'}</p>
+              )}
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                {exceptionQuery
+                  ? matchedExceptionRecords.map((record) => {
+                    const tone = exceptionPriorityTone[record.priority] ?? exceptionPriorityTone.Media
+                    return (
+                      <button key={record.key} type="button" aria-pressed={selectedException === record.title} onClick={() => setSelectedException(record.title)} className={`flex w-full items-center gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === record.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
+                        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone.icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block truncate text-xs font-semibold text-slate-800">{record.client}</strong>
+                          <span className="mt-1 block truncate text-[10px] text-slate-500"><span className="font-mono font-semibold text-slate-600">{record.code}</span> · {record.title}</span>
+                          <span className="mt-1 block text-[10px] font-medium tabular-nums text-slate-500">{formatCaseCount(record.cases)}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${tone.badge}`}>{record.priority}</span>
+                        <strong className="w-[76px] shrink-0 text-right text-xs font-bold tabular-nums text-slate-800">{formatMoney(record.amount)}</strong>
+                      </button>
+                    )
+                  })
+                  : filteredExceptions.map((item) => {
+                    const tone = exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media
+                    return (
+                      <button key={item.code} type="button" aria-pressed={selectedException === item.title} onClick={() => setSelectedException(item.title)} className={`flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === item.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
+                        <span className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${tone.icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-xs font-semibold text-slate-800">{item.title}</strong>
+                          <span className="mt-1 block text-[10px] leading-4 text-slate-500">{item.detail}</span>
+                          <span className="mt-1.5 block text-[10px] font-medium tabular-nums text-slate-500"><span className="font-mono font-semibold text-slate-600">{item.code}</span> · {formatCaseCount(item.cases)}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${tone.badge}`}>{item.priority}</span>
+                        <strong className="w-[76px] shrink-0 pt-1 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
+                      </button>
+                    )
+                  })}
+                {(exceptionQuery ? matchedExceptionRecords.length : filteredExceptions.length) === 0 && (
+                  <div role="status" className="flex flex-col items-center gap-2 bg-slate-50/60 px-6 py-10 text-center">
+                    <Search aria-hidden="true" className="size-5 text-slate-400" />
+                    <p className="text-pretty text-xs leading-relaxed text-slate-500">{exceptionModalEmptyMessage}</p>
+                  </div>
+                )}
               </div>
             </div>
           </section>
