@@ -1,6 +1,7 @@
 'use client'
 
 import { AlertTriangle, Check, CircleDollarSign, Printer } from 'lucide-react'
+import { ExportReportsMenu } from '@/components/executive/ExportReportsMenu'
 
 const reconciliations = [
   { client: 'Grupo Andino S.A.', bank: 842500, applied: 842500, commission: 691200, status: 'Cuadrado' },
@@ -23,6 +24,9 @@ const metrics = [
   { label: 'Comisión activada', value: totals.commission, note: 'Cálculo del período', icon: CircleDollarSign },
 ]
 
+const executiveExportFilters = { year: 2026, month: 7, area: 'Todos', commissionType: 'Todos', commissionStatus: 'Todos', rate: 36.5 }
+const EXPORT_USER = 'María González'
+
 const statusClasses: Record<string, string> = {
   Cuadrado: 'bg-emerald-50 text-emerald-700',
   Descalce: 'bg-amber-50 text-amber-800',
@@ -39,9 +43,12 @@ export default function ExecutiveCommissionView() {
         <h1 className="text-xl font-bold tracking-tight">Resumen Ejecutivo de Comisiones</h1>
         <p className="mt-1 text-xs leading-relaxed text-slate-200">Estado consolidado de ingresos, aplicaciones y comisiones · Julio 2026</p>
       </div>
-      <button onClick={() => window.print()} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-white/20 bg-white/10 px-4 text-xs font-medium text-white transition hover:bg-white/20 md:self-auto">
-        <Printer className="size-4" aria-hidden="true" />Exportar PDF
-      </button>
+      <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+        <ExportReportsMenu baseFilters={executiveExportFilters} user={EXPORT_USER} />
+        <button onClick={() => window.print()} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 text-xs font-medium text-white transition hover:bg-white/20">
+          <Printer className="size-4" aria-hidden="true" />Exportar PDF
+        </button>
+      </div>
     </section>
 
     <section aria-label="Indicadores ejecutivos" className="grid grid-cols-1 gap-3 md:grid-cols-3">
