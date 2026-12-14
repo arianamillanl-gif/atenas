@@ -255,6 +255,34 @@ const vertexPotRows = [
 const vertexColors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)']
 const USD_TO_BS_REFERENCE_RATE = 36.5
 const formatMoney = (value: number) => `$${value.toLocaleString('en-US')}`
+
+const exceptionClientRecords: Record<string, { client: string; cases: number; amount: number }[]> = {
+  'Diferencias de conciliación': [
+    { client: 'Grupo Andino S.A.', cases: 38, amount: 44200 },
+    { client: 'Inversiones Litoral', cases: 31, amount: 35800 },
+    { client: 'Red Médica Nacional', cases: 25, amount: 28600 },
+    { client: 'Constructora Norte', cases: 18, amount: 18800 },
+  ],
+  'Comisiones con pagos parciales': [
+    { client: 'Inversiones Litoral', cases: 29, amount: 34600 },
+    { client: 'Logística Integral', cases: 26, amount: 31200 },
+    { client: 'Grupo Andino S.A.', cases: 20, amount: 23800 },
+  ],
+  'Cobros adelantados con comisión diferida': [
+    { client: 'Red Médica Nacional', cases: 22, amount: 29400 },
+    { client: 'Constructora Norte', cases: 19, amount: 24800 },
+  ],
+  Multipagos: [
+    { client: 'Grupo Andino S.A.', cases: 16, amount: 18900 },
+    { client: 'Logística Integral', cases: 12, amount: 13900 },
+  ],
+  'Pagos englobados': [
+    { client: 'Constructora Norte', cases: 9, amount: 12100 },
+    { client: 'Inversiones Litoral', cases: 7, amount: 9300 },
+  ],
+}
+
+const normalizeSearchText = (value?: string | null) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency === 'USD'
   ? `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   : `Bs. ${(value * USD_TO_BS_REFERENCE_RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -589,6 +617,7 @@ export default function GerencialCommissionView() {
   const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
   const [exceptionSearch, setExceptionSearch] = useState('')
+  const [exceptionClientSearch, setExceptionClientSearch] = useState('')
   const [exceptionPriority, setExceptionPriority] = useState('Todas')
   const [selectedException, setSelectedException] = useState<string | null>(null)
   const [tableSearch, setTableSearch] = useState('')
@@ -610,10 +639,36 @@ export default function GerencialCommissionView() {
     setHierarchyPage(0)
   }
 
-  const filteredExceptions = useMemo(() => exceptions.filter((item) => {
+  const clientScopedExceptions = useMemo(() => {
+    const clientQuery = normalizeSearchText(exceptionClientSearch)
+    const matchesClientProfile = (client?: string | null) => {
+      const profile = impactRows.find((row) => row.name === client)
+      return profile !== undefined
+        && matchesPeriodSelection(filters.year, filters.month, profile.period)
+        && matchesAreaSelection(filters.area, profile.area)
+        && (filters.line === 'Todos' || profile.line === filters.line)
+        && matchesBeneficiarySelection(filters.beneficiary, profile.beneficiary)
+        && matchesCommissionType(filters.type, profile.commissionType)
+        && (filters.status === 'Todos' || profile.commissionStatus === filters.status)
+    }
+    return exceptions.flatMap((item) => {
+      const records = (exceptionClientRecords[item.title] ?? []).filter((record) => (
+        normalizeSearchText(record.client).includes(clientQuery) && matchesClientProfile(record.client)
+      ))
+      if (records.length === 0) return []
+      return [{
+        ...item,
+        cases: records.reduce((total, record) => total + record.cases, 0),
+        amount: formatMoney(records.reduce((total, record) => total + record.amount, 0)),
+        clients: records.map((record) => record.client),
+      }]
+    })
+  }, [exceptionClientSearch, filters])
+  const exceptionEmptyMessage = exceptionClientSearch.trim() ? 'No se encontraron excepciones para el cliente buscado.' : 'No hay excepciones para los filtros aplicados.'
+  const filteredExceptions = useMemo(() => clientScopedExceptions.filter((item) => {
     const matchesPriority = exceptionPriority === 'Todas' || item.priority === exceptionPriority
     return matchesPriority && item.title.toLowerCase().includes(exceptionSearch.toLowerCase())
-  }), [exceptionPriority, exceptionSearch])
+  }), [clientScopedExceptions, exceptionPriority, exceptionSearch])
 
   const filteredTableRows = useMemo(() => tableRows.filter((row) => {
     const matchesText = `${row.client} ${row.beneficiary}`.toLowerCase().includes(tableSearch.toLowerCase())
@@ -690,7 +745,10 @@ export default function GerencialCommissionView() {
   ))
 
   const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'beneficiary' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
-  const clearFilters = () => setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
+  const clearFilters = () => {
+    setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
+    setExceptionClientSearch('')
+  }
 
   const exportImpactCsv = () => {
     const headers = ['Ranking', 'Entidad', 'Categoria', 'Periodo', 'Area', 'Tipo_Comision', 'Estado_Comision', 'Monto_USD', 'Porcentaje_Incidencia']
@@ -787,8 +845,25 @@ export default function GerencialCommissionView() {
                   Ver detalle <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
               </div>
-              <div className="divide-y divide-slate-100">
-                {exceptions.map((item) => (
+              <label className="mb-1 flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400 transition focus-within:border-[#1e2b58] focus-within:ring-2 focus-within:ring-indigo-100">
+                <Search aria-hidden="true" className="size-3.5 shrink-0" />
+                <input
+                  type="search"
+                  aria-label="Buscar excepciones por nombre del cliente"
+                  value={exceptionClientSearch}
+                  onChange={(event) => setExceptionClientSearch(event.target.value)}
+                  placeholder="Buscar por nombre del cliente..."
+                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {exceptionClientSearch && (
+                  <button type="button" onClick={() => setExceptionClientSearch('')} aria-label="Limpiar búsqueda de cliente" className="grid size-5 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#1A1446]">
+                    <X aria-hidden="true" className="size-3" />
+                  </button>
+                )}
+              </label>
+              <div className="divide-y divide-slate-100" aria-live="polite">
+                {clientScopedExceptions.length === 0 && <p className="py-8 text-center text-xs text-slate-500">{exceptionEmptyMessage}</p>}
+                {clientScopedExceptions.map((item) => (
                   <button key={item.title} type="button" onClick={() => { setSelectedException(item.title); setExceptionOpen(true) }} className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-slate-50/70">
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"><AlertTriangle aria-hidden="true" className="size-4" /></span>
                     <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{item.title}</strong><span className="text-[10px] text-slate-500">{item.cases} casos</span></span>
@@ -1090,7 +1165,7 @@ export default function GerencialCommissionView() {
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priority === 'Alta' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>{item.priority}</span>
                   <strong className="w-[76px] shrink-0 pt-1 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
                 </button>)}
-                {filteredExceptions.length === 0 && <p className="px-4 py-8 text-center text-xs text-slate-500">No se encontraron excepciones.</p>}
+                {filteredExceptions.length === 0 && <p className="px-4 py-8 text-center text-xs text-slate-500">{clientScopedExceptions.length === 0 ? exceptionEmptyMessage : 'No se encontraron excepciones.'}</p>}
               </div>
             </div>
           </section>
