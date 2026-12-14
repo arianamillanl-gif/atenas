@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -139,14 +139,14 @@ const paidCommissions = [
 ]
 
 const kpis = [
-  { label: 'Pendientes de Activación', value: '$439,700', badge: '3 Casos', context: 'Activación', tone: 'text-slate-500 bg-slate-100', icon: Activity },
-  { label: 'En Revisión', value: '$2,431,500', badge: '5 Casos', context: 'Validación', tone: 'text-amber-700 bg-amber-50', icon: Search },
-  { label: 'Observadas', value: '$1,820,100', badge: '2 Casos', context: 'Con alertas', tone: 'text-rose-700 bg-rose-50', icon: AlertTriangle },
-  { label: 'Listas para Aprobación', value: '$1,987,200', badge: '5 Casos', context: 'Aprobación', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
-  { label: 'Pendientes de Pago', value: '$439,700', badge: '2 Casos', context: 'Pago pendiente', tone: 'text-orange-700 bg-orange-50', icon: CircleDollarSign },
-  { label: 'Pagadas', value: '$441,300', badge: '2 Casos', context: 'USD acumulado', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
-  { label: 'Congelado / Diferido', value: '$167,100', badge: '1 Caso', context: 'En espera', tone: 'text-violet-700 bg-violet-50', icon: AlertTriangle },
-  { label: 'Condición Global Vesper / Calidad', value: '91.4%', badge: '10 Casos', context: 'Obj. ≥ 95%', tone: 'text-blue-800 bg-blue-50', icon: BarChart3 },
+  { label: 'Pendientes de Activación', value: '$439,700', badge: '3 casos', context: 'Activación', tone: 'text-slate-500 bg-slate-100', icon: Activity },
+  { label: 'En Revisión', value: '$2,431,500', badge: '5 casos', context: 'Validación', tone: 'text-amber-700 bg-amber-50', icon: Search },
+  { label: 'Observadas', value: '$1,820,100', badge: '2 casos', context: 'Con alertas', tone: 'text-rose-700 bg-rose-50', icon: AlertTriangle },
+  { label: 'Listas para Aprobación', value: '$1,987,200', badge: '5 casos', context: 'Aprobación', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
+  { label: 'Pendientes de Pago', value: '$439,700', badge: '2 casos', context: 'Pago pendiente', tone: 'text-orange-700 bg-orange-50', icon: CircleDollarSign },
+  { label: 'Pagadas', value: '$441,300', badge: '2 casos', context: 'USD acumulado', tone: 'text-emerald-700 bg-emerald-50', icon: Check },
+  { label: 'Congelado / Diferido', value: '$167,100', badge: '1 caso', context: 'En espera', tone: 'text-violet-700 bg-violet-50', icon: AlertTriangle },
+  { label: 'Condición Global Vesper / Calidad', value: '91.4%', badge: '10 casos', context: 'Obj. ≥ 95%', tone: 'text-blue-800 bg-blue-50', icon: BarChart3 },
 ]
 
 const exceptions = [
@@ -280,6 +280,12 @@ const exceptionClientRecords: Record<string, { client: string; cases: number; am
     { client: 'Constructora Norte', cases: 9, amount: 12100 },
     { client: 'Inversiones Litoral', cases: 7, amount: 9300 },
   ],
+}
+
+const formatCaseCount = (count: number) => `${count} ${count === 1 ? 'caso' : 'casos'}`
+const exceptionPriorityTone: Record<string, { icon: string; badge: string }> = {
+  Alta: { icon: 'bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100', badge: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-100' },
+  Media: { icon: 'bg-amber-50 text-amber-600', badge: 'bg-amber-50 text-amber-800' },
 }
 
 const normalizeSearchText = (value?: string | null) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -616,6 +622,27 @@ export default function GerencialCommissionView() {
   const [view, setView] = useState<'control' | 'analysis' | 'vertex-sales'>('control')
   const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
+  const [hierarchyTable, setHierarchyTable] = useState<HTMLDivElement | null>(null)
+  const [isScrolledDown, setIsScrolledDown] = useState(false)
+  const [isTableNearFloatingButton, setIsTableNearFloatingButton] = useState(false)
+  useEffect(() => {
+    const handleScroll = () => setIsScrolledDown(window.scrollY > 400)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+  useEffect(() => {
+    const table = hierarchyTable
+    if (!table) {
+      setIsTableNearFloatingButton(false)
+      return
+    }
+    // Only the bottom strip of the viewport, where the floating button sits, counts as overlap.
+    const observer = new IntersectionObserver(([entry]) => setIsTableNearFloatingButton(entry.isIntersecting), { rootMargin: '-88% 0px 0px 0px' })
+    observer.observe(table)
+    return () => observer.disconnect()
+  }, [hierarchyTable])
+  const showBackToTop = isScrolledDown && !isTableNearFloatingButton
   const [exceptionSearch, setExceptionSearch] = useState('')
   const [exceptionClientSearch, setExceptionClientSearch] = useState('')
   const [exceptionPriority, setExceptionPriority] = useState('Todas')
@@ -687,7 +714,7 @@ export default function GerencialCommissionView() {
     && (matchesCommissionType(filters.type, commission.type))
   )), [filters.area, filters.beneficiary, filters.status, filters.type])
   const paidKpiAmount = filteredPaidCommissions.reduce((total, commission) => total + commission.amount, 0)
-  const paidKpi = { value: formatMoney(paidKpiAmount), badge: `${filteredPaidCommissions.length} ${filteredPaidCommissions.length === 1 ? 'Caso' : 'Casos'}`, context: 'USD acumulado' }
+  const paidKpi = { value: formatMoney(paidKpiAmount), badge: `${filteredPaidCommissions.length} ${filteredPaidCommissions.length === 1 ? 'caso' : 'casos'}`, context: 'USD acumulado' }
 
   const matchesAnalyticsFilters = (item: { name: string; amount: number; commissionTypes: string[]; commissionStatuses: string[]; area?: string }) => (
     (matchesAreaSelection(filters.area, item.area))
@@ -845,29 +872,34 @@ export default function GerencialCommissionView() {
                   Ver detalle <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
               </div>
-              <label className="mb-1 flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400 transition focus-within:border-[#1e2b58] focus-within:ring-2 focus-within:ring-indigo-100">
-                <Search aria-hidden="true" className="size-3.5 shrink-0" />
+              <label className="mb-2 flex h-10 items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3.5 text-slate-500 transition focus-within:border-[#1e2b58] focus-within:ring-2 focus-within:ring-indigo-100">
+                <Search aria-hidden="true" className="size-4 shrink-0" />
                 <input
                   type="search"
                   aria-label="Buscar excepciones por nombre del cliente"
                   value={exceptionClientSearch}
                   onChange={(event) => setExceptionClientSearch(event.target.value)}
                   placeholder="Buscar por nombre del cliente..."
-                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:hidden"
+                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
                 />
                 {exceptionClientSearch && (
-                  <button type="button" onClick={() => setExceptionClientSearch('')} aria-label="Limpiar búsqueda de cliente" className="grid size-5 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#1A1446]">
-                    <X aria-hidden="true" className="size-3" />
+                  <button type="button" onClick={() => setExceptionClientSearch('')} aria-label="Limpiar búsqueda de cliente" title="Limpiar búsqueda" className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[#1A1446] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
+                    <X aria-hidden="true" className="size-3.5" />
                   </button>
                 )}
               </label>
               <div className="divide-y divide-slate-100" aria-live="polite">
-                {clientScopedExceptions.length === 0 && <p className="py-8 text-center text-xs text-slate-500">{exceptionEmptyMessage}</p>}
+                {clientScopedExceptions.length === 0 && (
+                  <div role="status" className="mt-1 flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-8 text-center">
+                    <Search aria-hidden="true" className="size-5 text-slate-400" />
+                    <p className="text-pretty text-xs leading-relaxed text-slate-500">{exceptionEmptyMessage}</p>
+                  </div>
+                )}
                 {clientScopedExceptions.map((item) => (
                   <button key={item.title} type="button" onClick={() => { setSelectedException(item.title); setExceptionOpen(true) }} className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-slate-50/70">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"><AlertTriangle aria-hidden="true" className="size-4" /></span>
-                    <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{item.title}</strong><span className="text-[10px] text-slate-500">{item.cases} casos</span></span>
-                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priority === 'Alta' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>{item.priority}</span>
+                    <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                    <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{item.title}</strong><span className="text-[10px] tabular-nums text-slate-500">{formatCaseCount(item.cases)}</span></span>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).badge}`}>{item.priority}</span>
                     <strong className="w-[76px] shrink-0 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
                   </button>
                 ))}
@@ -884,10 +916,10 @@ export default function GerencialCommissionView() {
                   <div key={item.label}>
                     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
                       <span className="font-semibold text-slate-700">{item.label}</span>
-                      <span className="text-slate-500">{item.count} comisiones · {item.percent}%</span>
+                      <span className="tabular-nums text-slate-500">{item.count} comisiones · {item.percent}%</span>
                       <strong className="ml-auto tabular-nums text-slate-900">{item.amount}</strong>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${item.percent}%`, backgroundColor: item.color }} /></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full min-w-1.5 rounded-full" style={{ width: `${item.percent}%`, backgroundColor: item.color }} /></div>
                   </div>
                 ))}
               </div>
@@ -927,7 +959,7 @@ export default function GerencialCommissionView() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div ref={setHierarchyTable} className="max-w-full overflow-x-auto overscroll-x-contain rounded-lg">
               <table className="w-full min-w-[1120px] text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-[11px] font-semibold tracking-wider uppercase text-slate-400">
@@ -1139,7 +1171,7 @@ export default function GerencialCommissionView() {
         </div>
       )}
 
-      <button type="button" aria-label="Volver arriba" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="fixed bottom-6 right-6 z-20 grid size-10 place-items-center rounded-full bg-[#1e2b58] text-white shadow-lg transition hover:bg-[#2a3b74] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2"><ArrowUp aria-hidden="true" className="size-4" /></button>
+      <button type="button" aria-label="Volver arriba" aria-hidden={!showBackToTop} tabIndex={showBackToTop ? 0 : -1} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className={`fixed bottom-6 right-6 z-20 grid size-10 ${showBackToTop ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0'} place-items-center rounded-full bg-[#1e2b58] text-white shadow-lg transition hover:bg-[#2a3b74] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2`}><ArrowUp aria-hidden="true" className="size-4" /></button>
 
       {exceptionOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExceptionOpen(false) }}>
@@ -1160,9 +1192,9 @@ export default function GerencialCommissionView() {
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 md:px-6">
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {filteredExceptions.map((item) => <button key={item.title} type="button" aria-pressed={selectedException === item.title} onClick={() => setSelectedException(item.title)} className={`flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === item.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
-                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"><AlertTriangle aria-hidden="true" className="size-4" /></span>
-                  <span className="min-w-0 flex-1"><strong className="block text-xs font-semibold text-slate-800">{item.title}</strong><span className="mt-1 block text-[10px] leading-4 text-slate-500">{item.detail}</span><span className="mt-1.5 block text-[10px] font-medium text-slate-500">{item.cases} casos</span></span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priority === 'Alta' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}>{item.priority}</span>
+                  <span className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                  <span className="min-w-0 flex-1"><strong className="block text-xs font-semibold text-slate-800">{item.title}</strong><span className="mt-1 block text-[10px] leading-4 text-slate-500">{item.detail}</span><span className="mt-1.5 block text-[10px] font-medium tabular-nums text-slate-500">{formatCaseCount(item.cases)}</span></span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).badge}`}>{item.priority}</span>
                   <strong className="w-[76px] shrink-0 pt-1 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
                 </button>)}
                 {filteredExceptions.length === 0 && <p className="px-4 py-8 text-center text-xs text-slate-500">{clientScopedExceptions.length === 0 ? exceptionEmptyMessage : 'No se encontraron excepciones.'}</p>}
