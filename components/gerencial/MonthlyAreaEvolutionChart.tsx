@@ -3,20 +3,23 @@
 import { useId, useMemo, useState } from 'react'
 import { Area, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
+import { COMMERCIAL_CONSOLIDATED_OPTION, companyAreas, isAllAreasSelection, resolveAreaKeys, type CompanyAreaKey } from '@/lib/area-catalog'
 
 export type EvolutionMetric = 'sales' | 'commissions'
 export type EvolutionCurrency = 'USD' | 'Bs.'
 
-const evolutionAreas = [
-  { key: 'comercialA', label: 'Comercial A', color: '#2563eb', share: 0.26 },
-  { key: 'comercialB', label: 'Comercial B', color: '#0891b2', share: 0.21 },
-  { key: 'consumerInsights', label: 'Consumer Insights', color: '#7c3aed', share: 0.16 },
-  { key: 'healthIntelligence', label: 'Health Intelligence', color: '#db2777', share: 0.14 },
-  { key: 'geomarketing', label: 'Geomarketing', color: '#16a34a', share: 0.1 },
-  { key: 'retailServices', label: 'Retail Services', color: '#ea580c', share: 0.13 },
-] as const
+const areaChartStyle: Record<CompanyAreaKey, { color: string; share: number }> = {
+  comercialA: { color: '#2563eb', share: 0.26 },
+  comercialB: { color: '#0891b2', share: 0.21 },
+  consumerInsights: { color: '#7c3aed', share: 0.16 },
+  healthIntelligence: { color: '#db2777', share: 0.14 },
+  geomarketing: { color: '#16a34a', share: 0.1 },
+  retailServices: { color: '#ea580c', share: 0.13 },
+}
 
-type EvolutionAreaKey = (typeof evolutionAreas)[number]['key']
+const evolutionAreas = companyAreas.map((area) => ({ key: area.key, label: area.label, ...areaChartStyle[area.key] }))
+
+type EvolutionAreaKey = CompanyAreaKey
 type EvolutionRow = { month: string; total: number } & Record<EvolutionAreaKey, number>
 
 const TOTAL_COLOR = '#1e2b58'
@@ -45,14 +48,6 @@ const areaMonthlyValues = (metric: EvolutionMetric) => companyTotals[metric].map
 const areaValuesByMetric: Record<EvolutionMetric, number[][]> = {
   sales: areaMonthlyValues('sales'),
   commissions: areaMonthlyValues('commissions'),
-}
-
-const areaScopeByFilterOption: Record<string, EvolutionAreaKey[]> = {
-  'Gerencia Comercial Retail': ['comercialA'],
-  'Gerencia Comercial Corporativa': ['comercialB'],
-  'Consumer Insights (Retail Service)': ['consumerInsights', 'retailServices'],
-  'Health Intelligence (Medicamentos)': ['healthIntelligence'],
-  Geomarketing: ['geomarketing'],
 }
 
 const safeNumber = (value: unknown) => {
@@ -179,12 +174,10 @@ export function MonthlyAreaEvolutionChart({ metric, title, description, year, mo
   const [hiddenAreas, setHiddenAreas] = useState<EvolutionAreaKey[]>([])
   const [highlighted, setHighlighted] = useState<SeriesKey | null>(null)
 
-  const scopedAreas = useMemo(() => {
-    if (areaSelection.length === 0) return evolutionAreas.map((area) => area.key)
-    const keys = new Set(areaSelection.flatMap((option) => areaScopeByFilterOption[option] ?? []))
-    return evolutionAreas.filter((area) => keys.has(area.key)).map((area) => area.key)
-  }, [areaSelection])
-  const totalLabel = areaSelection.length === 0 ? 'Total Compañía' : 'Total áreas filtradas'
+  const scopedAreas = useMemo(() => resolveAreaKeys(Array.isArray(areaSelection) ? areaSelection : []), [areaSelection])
+  const totalLabel = isAllAreasSelection(areaSelection)
+    ? 'Total Compañía'
+    : areaSelection.length === 1 && areaSelection[0] === COMMERCIAL_CONSOLIDATED_OPTION ? 'Total Comercial (A + B)' : 'Total áreas filtradas'
   const displayFactor = currency === 'USD' ? 1 : Math.max(0, safeNumber(rate)) || 1
 
   const data = useMemo<EvolutionRow[]>(() => {
