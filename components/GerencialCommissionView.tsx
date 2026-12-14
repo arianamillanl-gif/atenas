@@ -57,7 +57,7 @@ type DashboardFilters = {
   month: string
   area: string[]
   line: string
-  beneficiary: string
+  beneficiary: string[]
   type: string
   status: string
 }
@@ -89,6 +89,16 @@ const matchesAreaSelection = (selected: string[], area?: string) => (
 
 const formatAreaSelection = (selected: string[]) => (
   selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : `${selected.length} áreas seleccionadas`
+)
+const beneficiaryAliases: Record<string, string> = {
+  'María Fernanda Ruiz': 'María F. Ruiz',
+  'Ana Sofía Torres': 'Ana S. Torres',
+}
+const matchesBeneficiarySelection = (selected: string[], beneficiary?: string) => (
+  selected.length === 0 || (beneficiary !== undefined && (selected.includes(beneficiary) || selected.includes(beneficiaryAliases[beneficiary] ?? '')))
+)
+const formatBeneficiarySelection = (selected: string[]) => (
+  selected.length === 0 ? 'Todos' : selected.length === 1 ? selected[0] : `${selected.length} Beneficiarios`
 )
 const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const closedPeriodsByYear: Record<string, string[]> = {
@@ -320,7 +330,7 @@ function AppliedFiltersSummary({ filters }: { filters: DashboardFilters }) {
     ['Mes', filters.year === 'Todos' ? 'Todos' : filters.month],
     ['Área', formatAreaSelection(filters.area)],
     ['Solución comercial', filters.line],
-    ['Beneficiario', filters.beneficiary],
+    ['Beneficiario', formatBeneficiarySelection(filters.beneficiary)],
     ['Tipo de comisión', filters.type],
     ['Estado de comisión', filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)],
   ]
@@ -387,6 +397,90 @@ function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onC
   )
 }
 
+const beneficiaryFilterOptions = Array.from(new Set(tableRows.map((row) => row.beneficiary))).sort((a, b) => a.localeCompare(b, 'es'))
+const BENEFICIARY_SEARCH_THRESHOLD = 5
+
+function BeneficiaryMultiSelectFilter({ selected, options, onChange }: { selected: string[]; options: string[]; onChange: (value: string[]) => void }) {
+  const [query, setQuery] = useState('')
+  const visibleOptions = options.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase()))
+  const toggleOption = (option: string) => {
+    const next = selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option]
+    onChange(next.length === options.length ? [] : next)
+  }
+  return (
+    <div className={filterFieldClassName}>
+      <span id="beneficiary-filter-label" className={filterLabelClassName}>Beneficiario</span>
+      <div className="relative">
+        <DropdownMenu onOpenChange={(open) => { if (!open) setQuery('') }}>
+          <DropdownMenuTrigger aria-labelledby="beneficiary-filter-label" className={`relative flex h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 data-popup-open:border-[#1e2b58] pr-8`}>
+            <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{formatBeneficiarySelection(selected)}</span>
+            {selected.length <= 1 && <FilterChevron />}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="z-30 w-72 min-w-(--anchor-width) rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
+            {options.length > BENEFICIARY_SEARCH_THRESHOLD && (
+              <label className="mb-1 flex h-8 items-center gap-2 rounded-lg border border-slate-200 px-2.5 text-slate-400 focus-within:border-[#1e2b58]">
+                <Search aria-hidden="true" className="size-3.5 shrink-0" />
+                <input
+                  aria-label="Buscar beneficiario"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => event.stopPropagation()}
+                  placeholder="Buscar beneficiario..."
+                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
+                />
+              </label>
+            )}
+            <DropdownMenuItem
+              role="menuitemcheckbox"
+              aria-checked={selected.length === 0}
+              closeOnClick={false}
+              onClick={() => onChange([])}
+              className="gap-2.5 rounded-lg px-2 py-2 text-xs text-slate-700 focus:bg-slate-50 focus:text-slate-900"
+            >
+              <span aria-hidden="true" className={`flex w-4 h-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${selected.length === 0 ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`}>
+                {selected.length === 0 && <Check className="size-3" strokeWidth={3} />}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">Todos</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="my-1 bg-slate-100" />
+            <div className="max-h-60 overflow-y-auto">
+              {visibleOptions.map((option) => {
+                const isChecked = selected.includes(option)
+                return (
+                  <DropdownMenuItem
+                    key={option}
+                    role="menuitemcheckbox"
+                    aria-checked={isChecked}
+                    closeOnClick={false}
+                    onClick={() => toggleOption(option)}
+                    className="gap-2.5 rounded-lg px-2 py-2 text-xs text-slate-700 focus:bg-slate-50 focus:text-slate-900"
+                  >
+                    <span aria-hidden="true" className={`flex w-4 h-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${isChecked ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`}>
+                      {isChecked && <Check className="size-3" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{option}</span>
+                  </DropdownMenuItem>
+                )
+              })}
+              {visibleOptions.length === 0 && <p className="px-2 py-3 text-center text-xs text-slate-400">Sin coincidencias</p>}
+            </div>
+            <DropdownMenuSeparator className="my-1 bg-slate-100" />
+            <div className="flex items-center justify-between gap-2 px-2 py-1">
+              <span className="text-[10px] tabular-nums text-slate-500">{selected.length} de {options.length} seleccionados</span>
+              <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="rounded-md px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"><span className="text-[11px] font-semibold">Limpiar</span></button>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {selected.length > 1 && (
+          <button type="button" onClick={() => onChange([])} aria-label="Limpiar selección de beneficiarios" title="Limpiar selección" className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-[#1A1446]">
+            <X aria-hidden="true" className="size-3" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function formatCommissionStatus(status: string) {
   const labels: Record<string, string> = {
     ACTIVADA: 'Activada',
@@ -423,7 +517,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
 }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
-  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${filters.beneficiary} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
+  const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${formatBeneficiarySelection(filters.beneficiary)} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
@@ -490,7 +584,7 @@ function CommissionTooltip({
 }
 
 export default function GerencialCommissionView() {
-  const [filters, setFilters] = useState<DashboardFilters>({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const [filters, setFilters] = useState<DashboardFilters>({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
   const [view, setView] = useState<'control' | 'analysis' | 'vertex-sales'>('control')
   const [salesCurrency, setSalesCurrency] = useState<'USD' | 'Bs.'>('USD')
   const [exceptionOpen, setExceptionOpen] = useState(false)
@@ -525,7 +619,7 @@ export default function GerencialCommissionView() {
     const matchesText = `${row.client} ${row.beneficiary}`.toLowerCase().includes(tableSearch.toLowerCase())
     const matchesTab = tableFilter === 'Todos' || (tableFilter === 'Pendientes' ? row.state === 'Pendiente' : row.state === tableFilter)
     const matchesArea = matchesAreaSelection(filters.area, row.area)
-    const matchesBeneficiary = filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary
+    const matchesBeneficiary = matchesBeneficiarySelection(filters.beneficiary, row.beneficiary)
     const matchesType = matchesCommissionType(filters.type, row.type)
     const matchesStatus = filters.status === 'Todos' || row.commissionStatus === filters.status
     return matchesText && matchesTab && matchesArea && matchesBeneficiary && matchesType && matchesStatus
@@ -534,7 +628,7 @@ export default function GerencialCommissionView() {
   const filteredPaidCommissions = useMemo(() => paidCommissions.filter((commission) => (
     (filters.status === 'Todos' || filters.status === 'PAGADA')
     && (matchesAreaSelection(filters.area, commission.area))
-    && (filters.beneficiary === 'Todos' || commission.beneficiary === filters.beneficiary)
+    && matchesBeneficiarySelection(filters.beneficiary, commission.beneficiary)
     && (matchesCommissionType(filters.type, commission.type))
   )), [filters.area, filters.beneficiary, filters.status, filters.type])
   const paidKpiAmount = filteredPaidCommissions.reduce((total, commission) => total + commission.amount, 0)
@@ -542,7 +636,7 @@ export default function GerencialCommissionView() {
 
   const matchesAnalyticsFilters = (item: { name: string; amount: number; commissionTypes: string[]; commissionStatuses: string[]; area?: string }) => (
     (matchesAreaSelection(filters.area, item.area))
-    && (filters.beneficiary === 'Todos' || item.name === filters.beneficiary || item.name === 'María Fernanda Ruiz' && filters.beneficiary === 'María F. Ruiz' || item.name === 'Ana Sofía Torres' && filters.beneficiary === 'Ana S. Torres')
+    && matchesBeneficiarySelection(filters.beneficiary, item.name)
     && (matchesCommissionType(filters.type, item.commissionTypes))
     && (filters.status === 'Todos' || item.commissionStatuses.includes(filters.status))
   )
@@ -566,7 +660,7 @@ export default function GerencialCommissionView() {
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
-    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (matchesBeneficiarySelection(filters.beneficiary, row.beneficiary))
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
@@ -576,7 +670,7 @@ export default function GerencialCommissionView() {
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
-    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (matchesBeneficiarySelection(filters.beneficiary, row.beneficiary))
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
@@ -590,13 +684,13 @@ export default function GerencialCommissionView() {
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
     && (filters.line === 'Todos' || row.line === filters.line)
-    && (filters.beneficiary === 'Todos' || row.beneficiary === filters.beneficiary)
+    && (matchesBeneficiarySelection(filters.beneficiary, row.beneficiary))
     && (matchesCommissionType(filters.type, row.commissionType))
     && (filters.status === 'Todos' || row.commissionStatus === filters.status)
   ))
 
-  const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
-  const clearFilters = () => setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: 'Todos', type: 'Todos', status: 'Todos' })
+  const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'beneficiary' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
+  const clearFilters = () => setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
 
   const exportImpactCsv = () => {
     const headers = ['Ranking', 'Entidad', 'Categoria', 'Periodo', 'Area', 'Tipo_Comision', 'Estado_Comision', 'Monto_USD', 'Porcentaje_Incidencia']
@@ -630,7 +724,7 @@ export default function GerencialCommissionView() {
           <PeriodFilter year={filters.year} month={filters.month} onChange={(value) => setFilters((current) => ({ ...current, ...value }))} />
           <AreaMultiSelectFilter selected={filters.area} onChange={(value) => setFilters((current) => ({ ...current, area: value }))} />
           <SelectFilter label="Solución comercial" value={filters.line} options={['Todos', ...Array.from(new Set(impactRows.map((row) => row.line)))]} onChange={(value) => setFilter('line', value)} />
-          <SelectFilter label="Beneficiario" value={filters.beneficiary} options={['Todos', ...Array.from(new Set(tableRows.map((row) => row.beneficiary)))]} onChange={(value) => setFilter('beneficiary', value)} />
+          <BeneficiaryMultiSelectFilter selected={filters.beneficiary} options={beneficiaryFilterOptions} onChange={(value) => setFilters((current) => ({ ...current, beneficiary: value }))} />
           <SelectFilter label="Tipo de comisión" value={commissionTypes.includes(filters.type) ? filters.type : 'Todos'} options={['Todos', ...commissionTypes]} onChange={(value) => setFilter('type', value)} />
           <SelectFilter label="Estado de comisión" value={filters.status} options={['Todos', ...commissionStatuses]} onChange={(value) => setFilter('status', value)} />
           <button type="button" onClick={clearFilters} className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#1A1446]">
