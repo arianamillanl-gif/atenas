@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   describeFilters,
   downloadExecutiveReport,
@@ -31,6 +32,12 @@ const FORMATS: ExportFormat[] = ['xlsx', 'csv']
 const CURRENCIES: ExportCurrency[] = ['USD', 'Bs.']
 const BUNDLE_REPORTS: ExportReportCode[] = ['EXP-01', 'EXP-02', 'EXP-03']
 const DONE_INDICATOR_MS = 2200
+const TOOLTIP_DELAY_MS = 150
+
+const formatTooltip = (code: ExportReportCode, format: ExportFormat) => {
+  if (format === 'csv') return 'Descargar CSV (.csv)'
+  return code === 'EXP-01' ? 'Descargar Excel con pestañas (.xlsx)' : 'Descargar Excel (.xlsx)'
+}
 
 type FilterSummaryEntry = [label: string, value: string]
 type FilterSummaryPreview = 'live' | 'long-sample'
@@ -138,34 +145,44 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
           </div>
         </div>
 
-        <ul aria-label="Reportes disponibles" className="mt-2 flex flex-col">
-          {visibleExecutiveReports.map((report) => (
-            <li key={report.code} className="flex items-center gap-3 border-b border-slate-100 px-5 py-2 last:border-b-0">
-              <span className="w-[52px] shrink-0 rounded-md bg-slate-100 py-1 text-center font-mono text-[10px] font-bold text-[#1e2b58]">{report.code}</span>
-              <p title={report.description} className="min-w-0 flex-1 text-pretty text-xs font-semibold leading-snug text-slate-900">
-                {report.title}
-                {report.postMvp && <span className="ml-1.5 inline-block rounded border border-slate-200 bg-slate-50 px-1.5 align-middle text-[10px] font-medium leading-4 text-slate-500">Post-MVP</span>}
-              </p>
-              <div className="flex shrink-0 gap-1.5">
-                {FORMATS.map((format) => {
-                  const key = `${report.code}-${format}`
-                  return (
-                    <DropdownMenuItem
-                      key={format}
-                      disabled={isBusy && pendingKey !== key}
-                      aria-label={`Descargar ${report.code} en formato ${format}`}
-                      closeOnClick={false}
-                      onClick={() => { void runDownloads(key, [report], format) }}
-                      className={`h-7 w-[50px] justify-center rounded-md border px-0 py-0 transition-colors ${doneKey === key ? 'border-emerald-200 bg-emerald-50 text-emerald-700 focus:bg-emerald-50 focus:text-emerald-700' : 'border-slate-200 bg-white text-slate-700 focus:border-[#1e2b58] focus:bg-[#1e2b58] focus:text-white'}`}
-                    >
-                      <StateIcon pending={pendingKey === key} done={doneKey === key} idle={<span className="text-[11px] font-semibold">.{format}</span>} />
-                    </DropdownMenuItem>
-                  )
-                })}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <TooltipProvider delay={TOOLTIP_DELAY_MS}>
+          <ul aria-label="Reportes disponibles" className="mt-2 flex flex-col">
+            {visibleExecutiveReports.map((report) => (
+              <li key={report.code} className="flex items-center gap-3 border-b border-slate-100 px-5 py-2 last:border-b-0">
+                <span className="w-[52px] shrink-0 rounded-md bg-slate-100 py-1 text-center font-mono text-[10px] font-bold text-[#1e2b58]">{report.code}</span>
+                <p title={report.description} className="min-w-0 flex-1 text-pretty text-xs font-semibold leading-snug text-slate-900">
+                  {report.title}
+                  {report.postMvp && <span className="ml-1.5 inline-block rounded border border-slate-200 bg-slate-50 px-1.5 align-middle text-[10px] font-medium leading-4 text-slate-500">Post-MVP</span>}
+                </p>
+                <div className="flex shrink-0 gap-1.5">
+                  {FORMATS.map((format) => {
+                    const key = `${report.code}-${format}`
+                    return (
+                      <Tooltip key={format}>
+                        <TooltipTrigger
+                          render={
+                            <DropdownMenuItem
+                              disabled={isBusy && pendingKey !== key}
+                              aria-label={`Descargar ${report.title} en formato ${format.toUpperCase()}`}
+                              closeOnClick={false}
+                              onClick={() => { void runDownloads(key, [report], format) }}
+                              className={`h-7 w-[50px] justify-center rounded-md border px-0 py-0 transition-colors ${doneKey === key ? 'border-emerald-200 bg-emerald-50 text-emerald-700 focus:bg-emerald-50 focus:text-emerald-700' : 'border-slate-200 bg-white text-slate-700 focus:border-[#1e2b58] focus:bg-[#1e2b58] focus:text-white'}`}
+                            />
+                          }
+                        >
+                          <StateIcon pending={pendingKey === key} done={doneKey === key} idle={<span className="text-[11px] font-semibold">.{format}</span>} />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" sideOffset={6} className="rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white shadow-md">
+                          {formatTooltip(report.code, format)}
+                        </TooltipContent>
+                      </Tooltip>
+                    )
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </TooltipProvider>
 
         <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3.5">
           <div className="flex gap-2">
