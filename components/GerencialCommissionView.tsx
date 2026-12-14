@@ -266,6 +266,8 @@ const cancelledSalesRecords: CancelledSaleRecord[] = [
   { client: 'Logística Integral', status: 'Cancelada', sales: 1, amount: 3480 },
 ]
 
+const CANCELLED_SALES_INITIAL_ROWS = 6
+
 const normalizeSearchText = (value?: string | null) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency === 'USD'
   ? `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -633,6 +635,7 @@ export default function GerencialCommissionView() {
   }, [hierarchyTable])
   const showBackToTop = isScrolledDown && !isTableNearFloatingButton
   const [exceptionSearch, setExceptionSearch] = useState('')
+  const [showAllCancelledSales, setShowAllCancelledSales] = useState(false)
   const [exceptionPriority, setExceptionPriority] = useState('Todas')
   const [selectedException, setSelectedException] = useState<string | null>(null)
   const [tableSearch, setTableSearch] = useState('')
@@ -709,6 +712,8 @@ export default function GerencialCommissionView() {
       sales: Number.isFinite(record.sales) ? Number(record.sales) : 0,
       amount: Number.isFinite(record.amount) ? Number(record.amount) : 0,
     })), [matchesClientProfile, exceptionQuery, exceptionPriority, globalExceptionRecords])
+  const cancelledSalesTotal = filteredCancelledSales.length
+  const visibleCancelledSales = showAllCancelledSales ? filteredCancelledSales : filteredCancelledSales.slice(0, CANCELLED_SALES_INITIAL_ROWS)
   const exceptionModalEmptyMessage = exceptionQuery
     ? `No se encontraron excepciones para "${exceptionSearch.trim()}".`
     : globalScopedExceptions.length === 0 ? 'No hay excepciones para los filtros aplicados.' : 'No hay excepciones con esta prioridad para los filtros aplicados.'
@@ -1254,20 +1259,20 @@ export default function GerencialCommissionView() {
               <section aria-labelledby="cancelled-sales-title" className="mt-5 flex flex-col gap-2.5">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 id="cancelled-sales-title" className="text-sm font-bold text-slate-900">Ventas canceladas</h3>
-                  <span className="text-[11px] tabular-nums text-slate-500">{filteredCancelledSales.length} {filteredCancelledSales.length === 1 ? 'cliente' : 'clientes'}</span>
+                  <span aria-live="polite" className="text-[11px] tabular-nums text-slate-500">{cancelledSalesTotal === 0 ? '0 clientes' : `Mostrando ${visibleCancelledSales.length} de ${cancelledSalesTotal} ${cancelledSalesTotal === 1 ? 'cliente' : 'clientes'}`}</span>
                 </div>
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <div className="max-h-[260px] overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white">
                   <table className="w-full min-w-[520px] border-collapse text-left">
                     <thead>
                       <tr className="bg-slate-50">
-                        <th scope="col" className="h-9 bg-slate-50 px-4 "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cliente</span></th>
-                        <th scope="col" className="h-9 bg-slate-50 px-4 "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Estado</span></th>
-                        <th scope="col" className="h-9 bg-slate-50 px-4 text-right "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Ventas</span></th>
-                        <th scope="col" className="h-9 bg-slate-50 px-4 text-right "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Monto cancelado · USD</span></th>
+                        <th scope="col" className="sticky top-0 z-10 h-9 bg-slate-50 px-4 shadow-[inset_0_-1px_0_#e2e8f0] "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cliente</span></th>
+                        <th scope="col" className="sticky top-0 z-10 h-9 bg-slate-50 px-4 shadow-[inset_0_-1px_0_#e2e8f0] "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Estado</span></th>
+                        <th scope="col" className="sticky top-0 z-10 h-9 bg-slate-50 px-4 shadow-[inset_0_-1px_0_#e2e8f0] text-right "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Ventas</span></th>
+                        <th scope="col" className="sticky top-0 z-10 h-9 bg-slate-50 px-4 shadow-[inset_0_-1px_0_#e2e8f0] text-right "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Monto cancelado · USD</span></th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredCancelledSales.map((sale) => (
+                      {visibleCancelledSales.map((sale) => (
                         <tr key={sale.client}>
                           <td className="px-4 py-3"><span className="text-xs font-semibold text-slate-800">{sale.client}</span></td>
                           <td className="px-4 py-3"><span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-700">{sale.status}</span></td>
@@ -1275,7 +1280,7 @@ export default function GerencialCommissionView() {
                           <td className="px-4 py-3 text-right"><span className="text-xs font-bold tabular-nums text-slate-800">{formatMoney(sale.amount)}</span></td>
                         </tr>
                       ))}
-                      {filteredCancelledSales.length === 0 && (
+                      {cancelledSalesTotal === 0 && (
                         <tr className="border-t border-slate-100">
                           <td colSpan={4} className="px-6 py-10">
                             <div role="status" className="flex flex-col items-center gap-2 text-center">
@@ -1288,6 +1293,14 @@ export default function GerencialCommissionView() {
                     </tbody>
                   </table>
                 </div>
+                {cancelledSalesTotal > CANCELLED_SALES_INITIAL_ROWS && (
+                  <div className="flex justify-center">
+                    <button type="button" aria-expanded={showAllCancelledSales} onClick={() => setShowAllCancelledSales((current) => !current)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-[#1e2b58] transition hover:border-[#1e2b58] hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
+                      <span className="text-[11px] font-semibold">{showAllCancelledSales ? 'Ver menos' : `Ver más (${cancelledSalesTotal - CANCELLED_SALES_INITIAL_ROWS})`}</span>
+                      <ChevronDown aria-hidden="true" className={`size-3.5 transition-transform ${showAllCancelledSales ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                )}
               </section>
             </div>
           </section>
