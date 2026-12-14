@@ -92,20 +92,17 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
           <p className="text-xs leading-relaxed text-slate-500">Los reportes heredan los filtros activos del tablero.</p>
         </div>
 
-        <div className="mx-5 flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+        <div className="mx-5 flex flex-col gap-2.5">
+          <dl aria-label="Filtros heredados" className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 rounded-lg bg-slate-50 px-3.5 py-2.5">
             {inheritedFilters.map(([label, value]) => (
-              <div key={label} className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-[10px] font-medium text-slate-500">{label}</dt>
+              <div key={label} className="contents">
+                <dt className="text-[11px] text-slate-500">{label}</dt>
                 <dd className="truncate text-xs font-semibold text-slate-900">{value}</dd>
               </div>
             ))}
           </dl>
-          <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-2.5">
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <span id="export-currency-label" className="text-[10px] font-medium text-slate-500">Moneda</span>
-              <span className="truncate text-[11px] text-slate-500">{currency === 'USD' ? 'Montos en dólares' : `1 USD = Bs. ${filters.rate.toFixed(2)}`}</span>
-            </div>
+          <div className="flex items-center justify-between gap-3 px-1">
+            <span id="export-currency-label" className="text-[11px] font-medium text-slate-600">Moneda</span>
             <div role="group" aria-labelledby="export-currency-label" className="flex shrink-0 gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5">
               {CURRENCIES.map((item) => {
                 const checked = currency === item
