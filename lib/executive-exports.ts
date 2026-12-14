@@ -27,6 +27,8 @@ export type ExportSheet = {
   sheetName: string
   columns: ExportColumn[]
   rows: ExportRow[]
+  /** Widens each .xlsx column to fit its header and longest value, plus a margin. */
+  autoWidth?: boolean
 }
 
 export type ExportTable = ExportSheet & {
@@ -78,8 +80,8 @@ type ClientProfile = {
   manager: string
   leader: string
   executive: string
-  clientClass: string
-  contractType: string
+  clientClass: ClientClassification
+  contractType: ContractType
   commissionType: string
   beneficiaries: Beneficiary[]
   closingAmount: number
@@ -90,11 +92,11 @@ type ClientProfile = {
 
 // Closing-month amounts mirror the "Conciliación por cliente" table of the executive board.
 const clientProfiles: ClientProfile[] = [
-  { client: 'Grupo Andino S.A.', solution: 'Consumer Insights', product: 'Panel de Consumo Masivo', area: 'Comercial A', manager: 'Patricia Salazar', leader: 'Jorge Villalobos', executive: 'María Fernanda Ruiz', clientClass: 'Corporativo', contractType: 'Contrato anual', commissionType: 'Venta Nueva', closingAmount: 842500, closingCollected: 842500, closingCommission: 691200, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'María Fernanda Ruiz', role: 'Ejecutiva comercial', share: 0.6 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.4 }] },
-  { client: 'Inversiones Litoral', solution: 'Geomarketing', product: 'Mapa de Potencial Comercial', area: 'Comercial B', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Carlos Mendoza', clientClass: 'Gran empresa', contractType: 'Proyecto puntual', commissionType: 'Renovación', closingAmount: 615000, closingCollected: 598000, closingCommission: 488400, closingStatus: 'En Revisión', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 1 }] },
-  { client: 'Red Médica Nacional', solution: 'Health Intelligence', product: 'Monitor de Prescripción Médica', area: 'Health Intelligence', manager: 'Elena Rojas', leader: 'Andrés Castillo', executive: 'Ana Sofía Torres', clientClass: 'Corporativo', contractType: 'Contrato anual', commissionType: 'Venta Nueva', closingAmount: 496000, closingCollected: 496000, closingCommission: 412600, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Ana Sofía Torres', role: 'Ejecutiva comercial', share: 0.7 }, { name: 'Luis Ramírez', role: 'Soporte técnico', share: 0.3 }] },
-  { client: 'Constructora Norte', solution: 'Geomarketing', product: 'Estudio de Ubicación de Proyectos', area: 'Geomarketing', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Luis Ramírez', clientClass: 'Mediana empresa', contractType: 'Proyecto puntual', commissionType: 'On Hand', closingAmount: 278000, closingCollected: 278000, closingCommission: 227000, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Luis Ramírez', role: 'Ejecutivo comercial', share: 1 }] },
-  { client: 'Logística Integral', solution: 'Retail Services', product: 'Auditoría de Punto de Venta', area: 'Retail Services', manager: 'Gabriel Méndez', leader: 'Sofía Herrera', executive: 'Carlos Mendoza', clientClass: 'Gran empresa', contractType: 'Suscripción', commissionType: 'Renovación', closingAmount: 200000, closingCollected: 165500, closingCommission: 168000, closingStatus: 'Congelado / Diferido', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 0.5 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.5 }] },
+  { client: 'Grupo Andino S.A.', solution: 'Consumer Insights', product: 'Panel de Consumo Masivo', area: 'Comercial A', manager: 'Patricia Salazar', leader: 'Jorge Villalobos', executive: 'María Fernanda Ruiz', clientClass: 'Platinum', contractType: 'CONTINUO', commissionType: 'Venta Nueva', closingAmount: 842500, closingCollected: 842500, closingCommission: 691200, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'María Fernanda Ruiz', role: 'Ejecutiva comercial', share: 0.6 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.4 }] },
+  { client: 'Inversiones Litoral', solution: 'Geomarketing', product: 'Mapa de Potencial Comercial', area: 'Comercial B', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Carlos Mendoza', clientClass: 'Gold', contractType: 'PUNTUAL', commissionType: 'Renovación', closingAmount: 615000, closingCollected: 598000, closingCommission: 488400, closingStatus: 'En Revisión', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 1 }] },
+  { client: 'Red Médica Nacional', solution: 'Health Intelligence', product: 'Monitor de Prescripción Médica', area: 'Health Intelligence', manager: 'Elena Rojas', leader: 'Andrés Castillo', executive: 'Ana Sofía Torres', clientClass: 'Silver', contractType: 'CONTINUO', commissionType: 'Venta Nueva', closingAmount: 496000, closingCollected: 496000, closingCommission: 412600, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Ana Sofía Torres', role: 'Ejecutiva comercial', share: 0.7 }, { name: 'Luis Ramírez', role: 'Soporte técnico', share: 0.3 }] },
+  { client: 'Constructora Norte', solution: 'Geomarketing', product: 'Estudio de Ubicación de Proyectos', area: 'Geomarketing', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Luis Ramírez', clientClass: 'Bronze', contractType: 'PUNTUAL', commissionType: 'On Hand', closingAmount: 278000, closingCollected: 278000, closingCommission: 227000, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Luis Ramírez', role: 'Ejecutivo comercial', share: 1 }] },
+  { client: 'Logística Integral', solution: 'Retail Services', product: 'Auditoría de Punto de Venta', area: 'Retail Services', manager: 'Gabriel Méndez', leader: 'Sofía Herrera', executive: 'Carlos Mendoza', clientClass: 'No Clasificado', contractType: 'CONTINUO', commissionType: 'Renovación', closingAmount: 200000, closingCollected: 165500, closingCommission: 168000, closingStatus: 'Congelado / Diferido', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 0.5 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.5 }] },
 ]
 
 type MockSale = {
@@ -181,6 +183,9 @@ const MASTER_BENEFICIARY_COLUMNS: ExportColumn[] = [
   COMMISSION_STATUS_COLUMN,
 ]
 
+export type ClientClassification = 'Platinum' | 'Gold' | 'Silver' | 'Bronze' | 'No Clasificado'
+export type ContractType = 'CONTINUO' | 'PUNTUAL'
+
 const CONSOLIDATED_BENEFICIARY = 'Consolidado Venta'
 
 // Default order: Fecha_Cierre_Venta DESC, Area_Gerencia ASC, Monto_Venta_USD DESC.
@@ -232,8 +237,8 @@ const buildMasterReport = (filters: ExportFilters): ExportTable => {
     }
   }))
 
-  const detailSheet: ExportSheet = { sheetName: 'Ventas_Detalle', columns: [...MASTER_SALE_COLUMNS, COMMISSION_STATUS_COLUMN], rows: saleRows }
-  const beneficiarySheet: ExportSheet = { sheetName: 'Comisiones_Por_Beneficiario', columns: MASTER_BENEFICIARY_COLUMNS, rows: beneficiaryRows }
+  const detailSheet: ExportSheet = { sheetName: 'Ventas_Detalle', columns: [...MASTER_SALE_COLUMNS, COMMISSION_STATUS_COLUMN], rows: saleRows, autoWidth: true }
+  const beneficiarySheet: ExportSheet = { sheetName: 'Comisiones_Por_Beneficiario', columns: MASTER_BENEFICIARY_COLUMNS, rows: beneficiaryRows, autoWidth: true }
 
   return {
     ...beneficiarySheet,
@@ -406,6 +411,27 @@ const XLSX_FORMATS: Record<ExportColumnType, string | undefined> = {
   boolean: undefined,
 }
 
+const XLSX_WIDTH_MARGIN = 4
+const XLSX_MAX_WIDTH = 60
+
+// Approximates the rendered length of a cell in Excel's default font, including #,##0.00 thousands separators.
+const displayLength = (value: ExportCellValue, type: ExportColumnType) => {
+  if (value === null || value === undefined) return 0
+  if (typeof value === 'string') return type === 'date' ? 10 : value.length
+  if (type === 'money') return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).length
+  if (type === 'percent') return `${(value * 100).toFixed(2)}%`.length
+  if (type === 'boolean') return 5
+  return String(value).length
+}
+
+const columnWidth = (sheet: ExportSheet, column: ExportColumn) => {
+  const base = column.width ?? 16
+  if (!sheet.autoWidth) return base
+  // The header gets extra room for the autofilter dropdown arrow.
+  const content = Math.max(column.header.length + 2, ...sheet.rows.map((row) => displayLength(row[column.key] ?? null, column.type)))
+  return Math.min(XLSX_MAX_WIDTH, Math.max(base, content + XLSX_WIDTH_MARGIN))
+}
+
 const toExcelValue = (value: ExportCellValue, type: ExportColumnType): string | number | boolean | Date | null => {
   if (value === null || value === undefined || value === '') return null
   if (type === 'boolean') return value === 'TRUE' || value === 1
@@ -425,7 +451,7 @@ export const buildXlsx = async (report: ExportReportDefinition, table: ExportTab
   const dataSheets = table.sheets && table.sheets.length > 0 ? table.sheets : [table]
   dataSheets.forEach((dataSheet) => {
     const sheet = workbook.addWorksheet(dataSheet.sheetName.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] })
-    sheet.columns = dataSheet.columns.map((column) => ({ header: column.header, key: column.key, width: column.width ?? 16, style: XLSX_FORMATS[column.type] ? { numFmt: XLSX_FORMATS[column.type] } : {} }))
+    sheet.columns = dataSheet.columns.map((column) => ({ header: column.header, key: column.key, width: columnWidth(dataSheet, column), style: XLSX_FORMATS[column.type] ? { numFmt: XLSX_FORMATS[column.type] } : {} }))
     dataSheet.rows.forEach((row) => {
       sheet.addRow(Object.fromEntries(dataSheet.columns.map((column) => [column.key, toExcelValue(row[column.key] ?? null, column.type)])))
     })
