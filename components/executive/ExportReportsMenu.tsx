@@ -32,6 +32,20 @@ const CURRENCIES: ExportCurrency[] = ['USD', 'Bs.']
 const BUNDLE_REPORTS: ExportReportCode[] = ['EXP-01', 'EXP-02', 'EXP-03']
 const DONE_INDICATOR_MS = 2200
 
+type FilterSummaryEntry = [label: string, value: string]
+type FilterSummaryPreview = 'live' | 'long-sample'
+
+/** Display-only sample to validate long values; downloads always use the live filters. */
+const LONG_FILTER_SAMPLE: FilterSummaryEntry[] = [
+  ['Período de cierre', 'Julio - Diciembre 2026'],
+  ['Área', 'Comercial, Consultoría e Inteligencia'],
+  ['Tipo de comisión', 'Venta Nueva, Renovación y Eventos'],
+  ['Estado de comisión', 'Pendiente de Activación / En Revisión'],
+]
+
+/** Switch to 'live' to show the dashboard's real (short) state: "Julio 2026" / "Todos". */
+const FILTER_SUMMARY_PREVIEW: FilterSummaryPreview = 'long-sample'
+
 function StateIcon({ pending, done, idle }: { pending: boolean; done: boolean; idle: React.ReactNode }) {
   if (pending) return <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
   if (done) return <Check className="size-3.5" aria-hidden="true" />
@@ -48,11 +62,8 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
   useEffect(() => () => { if (doneTimer.current !== null) window.clearTimeout(doneTimer.current) }, [])
 
   const filters: ExportFilters = { ...baseFilters, currency }
-  const inheritedFilters = describeFilters(filters).filter(([label]) => label !== 'Moneda')
-  const filterColumns = [
-    inheritedFilters.filter((_, index) => index % 2 === 0),
-    inheritedFilters.filter((_, index) => index % 2 === 1),
-  ]
+  const liveFilters: FilterSummaryEntry[] = describeFilters(filters).filter(([label]) => label !== 'Moneda')
+  const inheritedFilters = (FILTER_SUMMARY_PREVIEW as FilterSummaryPreview) === 'long-sample' ? LONG_FILTER_SAMPLE : liveFilters
   const bundleReports = executiveReports.filter((report) => BUNDLE_REPORTS.includes(report.code))
   const isBusy = pendingKey !== null
 
@@ -97,15 +108,11 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
         </div>
 
         <div className="mx-5 flex flex-col gap-2.5">
-          <dl aria-label="Filtros heredados" className="grid grid-cols-2 gap-x-5 rounded-lg bg-slate-50 px-3.5 py-2.5">
-            {filterColumns.map((column, columnIndex) => (
-              <div key={columnIndex} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-1.5">
-                {column.map(([label, value]) => (
-                  <div key={label} className="contents">
-                    <dt className="whitespace-nowrap text-[11px] text-slate-500">{label}</dt>
-                    <dd className="truncate text-xs font-semibold text-slate-900">{value}</dd>
-                  </div>
-                ))}
+          <dl aria-label="Filtros heredados" className="grid grid-cols-2 items-start gap-x-5 gap-y-3 rounded-lg bg-slate-50 px-3.5 py-3">
+            {inheritedFilters.map(([label, value]) => (
+              <div key={label} className="flex min-w-0 flex-col gap-0.5">
+                <dt className="text-[10px] font-medium text-slate-500">{label}</dt>
+                <dd title={value} className="break-words text-xs font-semibold leading-snug text-slate-900">{value}</dd>
               </div>
             ))}
           </dl>
