@@ -820,7 +820,7 @@ export default function GerencialCommissionView() {
   }
 
   return (
-    <section aria-label="Control gerencial de comisiones" className="flex flex-col gap-4 font-sans">
+    <section aria-label="Control gerencial de comisiones" className="flex flex-col gap-4 pb-20 font-sans">
       <section aria-label="Filtros globales" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-end gap-2.5 xl:flex-nowrap">
           <PeriodFilter year={filters.year} month={filters.month} onChange={(value) => setFilters((current) => ({ ...current, ...value }))} />
