@@ -33,8 +33,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -51,6 +49,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
+import { MonthlyAreaEvolutionChart } from '@/components/gerencial/MonthlyAreaEvolutionChart'
 
 type DashboardFilters = {
   year: string
@@ -192,16 +191,6 @@ const typeData = [
   { name: 'Geomarketing', value: 8, fill: 'var(--color-geomarketing)' },
 ]
 
-const monthlyData = [
-  { month: 'Ene', total: 1740000 },
-  { month: 'Feb', total: 1820000 },
-  { month: 'Mar', total: 1690000 },
-  { month: 'Abr', total: 1940000 },
-  { month: 'May', total: 2030000 },
-  { month: 'Jun', total: 2260000 },
-  { month: 'Jul', total: 2431500 },
-]
-
 const impactRows = [
   { name: 'Grupo Andino S.A.', type: 'Cliente', amount: 284500, area: 'Comercial', line: 'Consultoría', beneficiary: 'María F. Ruiz', commissionType: 'Renovación', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
   { name: 'Inversiones Litoral', type: 'Cliente', amount: 198240, area: 'Operaciones', line: 'Venta Nueva', beneficiary: 'Carlos Mendoza', commissionType: 'Venta Nueva', commissionStatus: 'GENERADA', period: 'Julio 2026' },
@@ -235,7 +224,6 @@ const typeConfig = {
   gerencial: { label: 'Gerencial', color: 'var(--chart-4)' },
   geomarketing: { label: 'Geomarketing', color: 'var(--chart-5)' },
 } satisfies ChartConfig
-const monthlyConfig = { total: { label: 'Total de comisiones', color: 'var(--chart-1)' } } satisfies ChartConfig
 
 const vertexSales = [
   { product: 'Consultoría ERP – Fase I', vertex: 'Consultoría y Tecnología', classification: 'Dentro del vértice', salesCount: 18, amount: 284500, area: 'Comercial', line: 'Consultoría', beneficiary: 'María F. Ruiz', commissionType: 'Renovación', commissionStatus: 'ACTIVADA', period: 'Julio 2026' },
@@ -778,6 +766,19 @@ export default function GerencialCommissionView() {
     fill: vertexColors[index % vertexColors.length],
   }))
   const vertexSalesTotal = filteredVertexSales.reduce((total, row) => total + row.amount, 0)
+  const matchesNonAreaFilters = (row: { line: string; beneficiary: string; commissionType: string; commissionStatus: string }) => (
+    (filters.line === 'Todos' || row.line === filters.line)
+    && matchesBeneficiarySelection(filters.beneficiary, row.beneficiary)
+    && matchesCommissionType(filters.type, row.commissionType)
+    && (filters.status === 'Todos' || row.commissionStatus === filters.status)
+  )
+  const shareOfTotal = (rows: { amount: number; line: string; beneficiary: string; commissionType: string; commissionStatus: string }[]) => {
+    const total = rows.reduce((sum, row) => sum + (Number.isFinite(row.amount) ? row.amount : 0), 0)
+    const matched = rows.filter(matchesNonAreaFilters).reduce((sum, row) => sum + (Number.isFinite(row.amount) ? row.amount : 0), 0)
+    return total > 0 ? matched / total : 0
+  }
+  const salesEvolutionScale = shareOfTotal(vertexSales)
+  const commissionEvolutionScale = shareOfTotal(impactRows)
   const filteredVertexPotRows = vertexPotRows.filter((row) => (
     matchesPeriodSelection(filters.year, filters.month, row.period)
     && (matchesAreaSelection(filters.area, row.area))
@@ -847,7 +848,7 @@ export default function GerencialCommissionView() {
             <Activity aria-hidden="true" className="size-4" /> Análisis y Trazabilidad
           </button>
         </div>
-        {view === 'vertex-sales' && <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {(view === 'vertex-sales' || view === 'analysis') && <div className="flex shrink-0 flex-wrap items-center gap-2">
           <span className="whitespace-nowrap text-xs tabular-nums text-slate-500">1 USD = Bs. {USD_TO_BS_REFERENCE_RATE.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span>
           <div role="group" aria-label="Moneda de visualización" className="inline-flex w-fit rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             {(['USD', 'Bs.'] as const).map((currency) => <button key={currency} type="button" aria-pressed={salesCurrency === currency} onClick={() => setSalesCurrency(currency)} className={`min-w-12 rounded-md px-2.5 py-1 text-xs font-semibold transition ${salesCurrency === currency ? 'bg-[#1e2b58] text-white shadow-sm' : 'text-slate-600 hover:bg-white'}`}>{currency}</button>)}
@@ -1051,23 +1052,12 @@ export default function GerencialCommissionView() {
             </ChartCard>
           </div>
 
+          <MonthlyAreaEvolutionChart metric="sales" title="Evolución mensual de ventas" description="Ventas netas por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={salesEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
+
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 xl:col-span-3">
-              <div className="mb-4 flex items-start justify-between gap-3">
-                <div><h2 className="text-sm font-bold text-slate-900">Evolución mensual</h2><p className="mt-1 text-[11px] text-slate-500">Histórico de cierre por comisiones · Ene – Jul 2026</p></div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">+7.6%</span>
-              </div>
-              <ChartContainer config={monthlyConfig} className="h-[245px] w-full aspect-auto">
-                <AreaChart data={monthlyData} margin={{ left: 2, right: 10, top: 10, bottom: 0 }}>
-                  <defs><linearGradient id="commission-monthly-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-total)" stopOpacity={0.24} /><stop offset="95%" stopColor="var(--color-total)" stopOpacity={0.01} /></linearGradient></defs>
-                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
-                  <YAxis hide domain={['dataMin - 100000', 'dataMax + 100000']} />
-                  <Tooltip content={<ChartTooltipContent formatter={(value) => formatMoney(Number(value))} />} />
-                  <Area type="monotone" dataKey="total" stroke="var(--color-total)" strokeWidth={2.5} fill="url(#commission-monthly-fill)" />
-                </AreaChart>
-              </ChartContainer>
-            </section>
+            <div className="xl:col-span-3">
+              <MonthlyAreaEvolutionChart metric="commissions" title="Evolución mensual de comisiones" description="Histórico de cierre por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={commissionEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
+            </div>
 
             <div className="xl:col-span-2">
               <ChartCard title="Impacto en Cierre de Comisiones" filters={filters} rows={sortedImpactRows.map((row) => ({ name: row.name, amount: row.amount }))} sortMode={analyticsSort.impact} onSort={(mode) => setAnalyticsSortMode('impact', mode)} exportData={exportImpactCsv} filename="impacto-cierre-comisiones.csv">
