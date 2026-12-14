@@ -701,13 +701,14 @@ export default function GerencialCommissionView() {
     : { cases: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.cases, 0), amount: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.amount, 0) }
   const filteredCancelledSales = useMemo(() => (Array.isArray(cancelledSalesRecords) ? cancelledSalesRecords : [])
     .filter((record) => matchesClientProfile(record.client))
+    .filter((record) => exceptionPriority === 'Todas' || globalExceptionRecords.some((exception) => exception.client === record.client?.trim() && exception.priority === exceptionPriority))
     .filter((record) => !exceptionQuery || normalizeSearchText(record.client).includes(exceptionQuery))
     .map((record) => ({
       client: record.client?.trim() || 'Cliente sin nombre',
       status: record.status?.trim() || 'Cancelada',
       sales: Number.isFinite(record.sales) ? Number(record.sales) : 0,
       amount: Number.isFinite(record.amount) ? Number(record.amount) : 0,
-    })), [matchesClientProfile, exceptionQuery])
+    })), [matchesClientProfile, exceptionQuery, exceptionPriority, globalExceptionRecords])
   const exceptionModalEmptyMessage = exceptionQuery
     ? `No se encontraron excepciones para "${exceptionSearch.trim()}".`
     : globalScopedExceptions.length === 0 ? 'No hay excepciones para los filtros aplicados.' : 'No hay excepciones con esta prioridad para los filtros aplicados.'
@@ -1210,7 +1211,7 @@ export default function GerencialCommissionView() {
               {exceptionQuery && matchedExceptionRecords.length > 0 && (
                 <p aria-live="polite" className="mb-2 text-[11px] tabular-nums text-slate-500">{matchedExceptionRecords.length} {matchedExceptionRecords.length === 1 ? 'registro coincidente' : 'registros coincidentes'}</p>
               )}
-              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+              <div className="max-h-[300px] divide-y divide-slate-100 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 pr-1 [scrollbar-gutter:stable]">
                 {exceptionQuery
                   ? matchedExceptionRecords.map((record) => {
                     const tone = exceptionPriorityTone[record.priority] ?? exceptionPriorityTone.Media
