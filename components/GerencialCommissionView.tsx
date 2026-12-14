@@ -256,6 +256,16 @@ const exceptionPriorityTone: Record<string, { icon: string; badge: string }> = {
   Media: { icon: 'bg-amber-50 text-amber-600', badge: 'bg-amber-50 text-amber-800' },
 }
 
+type CancelledSaleRecord = { client?: string | null; status?: string | null; sales?: number | null; amount?: number | null }
+
+const cancelledSalesRecords: CancelledSaleRecord[] = [
+  { client: 'Grupo Andino S.A.', status: 'Cancelada', sales: 4, amount: 18450 },
+  { client: 'Inversiones Litoral', status: 'Cancelada', sales: 3, amount: 12780 },
+  { client: 'Red Médica Nacional', status: 'Cancelada', sales: 2, amount: 9320 },
+  { client: 'Constructora Norte', status: 'Cancelada', sales: 2, amount: 6150 },
+  { client: 'Logística Integral', status: 'Cancelada', sales: 1, amount: 3480 },
+]
+
 const normalizeSearchText = (value?: string | null) => (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const formatVertexMoney = (value: number, currency: 'USD' | 'Bs.') => currency === 'USD'
   ? `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -644,17 +654,17 @@ export default function GerencialCommissionView() {
     setHierarchyPage(0)
   }
 
+  const matchesClientProfile = useMemo(() => (client?: string | null) => {
+    const profile = impactRows.find((row) => row.name === client)
+    return profile !== undefined
+      && matchesPeriodSelection(filters.year, filters.month, profile.period)
+      && matchesAreaSelection(filters.area, profile.area)
+      && (filters.line === 'Todos' || profile.line === filters.line)
+      && matchesBeneficiarySelection(filters.beneficiary, profile.beneficiary)
+      && matchesCommissionType(filters.type, profile.commissionType)
+      && (filters.status === 'Todos' || profile.commissionStatus === filters.status)
+  }, [filters])
   const globalExceptionRecords = useMemo(() => {
-    const matchesClientProfile = (client?: string | null) => {
-      const profile = impactRows.find((row) => row.name === client)
-      return profile !== undefined
-        && matchesPeriodSelection(filters.year, filters.month, profile.period)
-        && matchesAreaSelection(filters.area, profile.area)
-        && (filters.line === 'Todos' || profile.line === filters.line)
-        && matchesBeneficiarySelection(filters.beneficiary, profile.beneficiary)
-        && matchesCommissionType(filters.type, profile.commissionType)
-        && (filters.status === 'Todos' || profile.commissionStatus === filters.status)
-    }
     return exceptions.flatMap((item) => (exceptionClientRecords[item.title] ?? [])
       .filter((record) => matchesClientProfile(record.client))
       .map((record) => ({
@@ -665,8 +675,9 @@ export default function GerencialCommissionView() {
         client: record.client?.trim() || 'Cliente sin nombre',
         cases: record.cases ?? 0,
         amount: record.amount ?? 0,
+        detail: item.detail ?? '',
       })))
-  }, [filters])
+  }, [matchesClientProfile])
   const globalScopedExceptions = useMemo(() => exceptions.flatMap((item) => {
     const records = globalExceptionRecords.filter((record) => record.code === item.code)
     if (records.length === 0) return []
@@ -683,11 +694,20 @@ export default function GerencialCommissionView() {
   )), [globalScopedExceptions, exceptionPriority])
   const matchedExceptionRecords = useMemo(() => globalExceptionRecords.filter((record) => (
     (exceptionPriority === 'Todas' || record.priority === exceptionPriority)
-    && [record.code, record.title, record.client].some((field) => normalizeSearchText(field).includes(exceptionQuery))
+    && [record.code, record.title, record.detail, record.client].some((field) => normalizeSearchText(field).includes(exceptionQuery))
   )), [globalExceptionRecords, exceptionPriority, exceptionQuery])
   const visibleExceptionTotals = exceptionQuery
     ? { cases: matchedExceptionRecords.reduce((total, record) => total + record.cases, 0), amount: matchedExceptionRecords.reduce((total, record) => total + record.amount, 0) }
     : { cases: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.cases, 0), amount: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.amount, 0) }
+  const filteredCancelledSales = useMemo(() => (Array.isArray(cancelledSalesRecords) ? cancelledSalesRecords : [])
+    .filter((record) => matchesClientProfile(record.client))
+    .filter((record) => !exceptionQuery || normalizeSearchText(record.client).includes(exceptionQuery))
+    .map((record) => ({
+      client: record.client?.trim() || 'Cliente sin nombre',
+      status: record.status?.trim() || 'Cancelada',
+      sales: Number.isFinite(record.sales) ? Number(record.sales) : 0,
+      amount: Number.isFinite(record.amount) ? Number(record.amount) : 0,
+    })), [matchesClientProfile, exceptionQuery])
   const exceptionModalEmptyMessage = exceptionQuery
     ? `No se encontraron excepciones para "${exceptionSearch.trim()}".`
     : globalScopedExceptions.length === 0 ? 'No hay excepciones para los filtros aplicados.' : 'No hay excepciones con esta prioridad para los filtros aplicados.'
@@ -1156,7 +1176,7 @@ export default function GerencialCommissionView() {
 
       {exceptionOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExceptionOpen(false) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="exception-dialog-title" aria-describedby="exception-dialog-description" className="flex max-h-[min(760px,92vh)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" onKeyDown={(event) => { if (event.key === 'Escape') setExceptionOpen(false) }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="exception-dialog-title" aria-describedby="exception-dialog-description" className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" onKeyDown={(event) => { if (event.key === 'Escape') setExceptionOpen(false) }}>
             <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 md:px-6">
               <div><p className="text-[9px] font-bold uppercase tracking-[.16em] text-[#1e2b58]">REVISIÓN DE CONCILIACIÓN</p><h2 id="exception-dialog-title" className="mt-1 text-lg font-bold text-slate-900">Detalle de excepciones</h2><p id="exception-dialog-description" className="mt-1 text-xs text-slate-500">Casos que requieren seguimiento antes del cierre mensual.</p></div>
               <button type="button" aria-label="Cerrar detalle de excepciones" onClick={() => setExceptionOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"><X className="size-4" /></button>
@@ -1229,6 +1249,45 @@ export default function GerencialCommissionView() {
                   </div>
                 )}
               </div>
+
+              <section aria-labelledby="cancelled-sales-title" className="mt-5 flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 id="cancelled-sales-title" className="text-sm font-bold text-slate-900">Ventas canceladas</h3>
+                  <span className="text-[11px] tabular-nums text-slate-500">{filteredCancelledSales.length} {filteredCancelledSales.length === 1 ? 'cliente' : 'clientes'}</span>
+                </div>
+                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                  <table className="w-full min-w-[520px] border-collapse text-left">
+                    <thead>
+                      <tr className="bg-slate-50">
+                        <th scope="col" className="h-9 bg-slate-50 px-4 "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Cliente</span></th>
+                        <th scope="col" className="h-9 bg-slate-50 px-4 "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Estado</span></th>
+                        <th scope="col" className="h-9 bg-slate-50 px-4 text-right "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Ventas</span></th>
+                        <th scope="col" className="h-9 bg-slate-50 px-4 text-right "><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Monto cancelado · USD</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredCancelledSales.map((sale) => (
+                        <tr key={sale.client}>
+                          <td className="px-4 py-3"><span className="text-xs font-semibold text-slate-800">{sale.client}</span></td>
+                          <td className="px-4 py-3"><span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-700">{sale.status}</span></td>
+                          <td className="px-4 py-3 text-right"><span className="text-xs tabular-nums text-slate-700">{sale.sales.toLocaleString('en-US')}</span></td>
+                          <td className="px-4 py-3 text-right"><span className="text-xs font-bold tabular-nums text-slate-800">{formatMoney(sale.amount)}</span></td>
+                        </tr>
+                      ))}
+                      {filteredCancelledSales.length === 0 && (
+                        <tr className="border-t border-slate-100">
+                          <td colSpan={4} className="px-6 py-10">
+                            <div role="status" className="flex flex-col items-center gap-2 text-center">
+                              <Search aria-hidden="true" className="size-5 text-slate-400" />
+                              <p className="text-pretty text-xs leading-relaxed text-slate-500">No se encontraron ventas verificadas con los criterios seleccionados.</p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
           </section>
         </div>
