@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, Check, CircleDollarSign, Printer } from 'lucide-react'
+import { AlertTriangle, Check, CircleDollarSign } from 'lucide-react'
 import { ExportReportsMenu } from '@/components/executive/ExportReportsMenu'
 
 const reconciliations = [
@@ -43,11 +43,8 @@ export default function ExecutiveCommissionView() {
         <h1 className="text-xl font-bold tracking-tight">Resumen Ejecutivo de Comisiones</h1>
         <p className="mt-1 text-xs leading-relaxed text-slate-200">Estado consolidado de ingresos, aplicaciones y comisiones · Julio 2026</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+      <div className="flex shrink-0 self-end md:ml-auto md:self-center">
         <ExportReportsMenu baseFilters={executiveExportFilters} user={EXPORT_USER} />
-        <button onClick={() => window.print()} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 text-xs font-medium text-white transition hover:bg-white/20">
-          <Printer className="size-4" aria-hidden="true" />Exportar PDF
-        </button>
       </div>
     </section>
 
