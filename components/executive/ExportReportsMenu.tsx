@@ -49,6 +49,10 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
 
   const filters: ExportFilters = { ...baseFilters, currency }
   const inheritedFilters = describeFilters(filters).filter(([label]) => label !== 'Moneda')
+  const filterColumns = [
+    inheritedFilters.filter((_, index) => index % 2 === 0),
+    inheritedFilters.filter((_, index) => index % 2 === 1),
+  ]
   const bundleReports = executiveReports.filter((report) => BUNDLE_REPORTS.includes(report.code))
   const isBusy = pendingKey !== null
 
@@ -93,11 +97,15 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
         </div>
 
         <div className="mx-5 flex flex-col gap-2.5">
-          <dl aria-label="Filtros heredados" className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 rounded-lg bg-slate-50 px-3.5 py-2.5">
-            {inheritedFilters.map(([label, value]) => (
-              <div key={label} className="contents">
-                <dt className="text-[11px] text-slate-500">{label}</dt>
-                <dd className="truncate text-xs font-semibold text-slate-900">{value}</dd>
+          <dl aria-label="Filtros heredados" className="grid grid-cols-2 gap-x-5 rounded-lg bg-slate-50 px-3.5 py-2.5">
+            {filterColumns.map((column, columnIndex) => (
+              <div key={columnIndex} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-1.5">
+                {column.map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="whitespace-nowrap text-[11px] text-slate-500">{label}</dt>
+                    <dd className="truncate text-xs font-semibold text-slate-900">{value}</dd>
+                  </div>
+                ))}
               </div>
             ))}
           </dl>
@@ -165,12 +173,13 @@ export function ExportReportsMenu({ baseFilters, user }: ExportReportsMenuProps)
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={isBusy && pendingKey !== 'bundle-csv'}
-              aria-label="Descargar EXP-01 a EXP-03 en formato csv"
+              aria-label="Todos (.csv): descargar EXP-01 a EXP-03 en CSV"
               closeOnClick={false}
               onClick={() => { void runDownloads('bundle-csv', bundleReports, 'csv') }}
-              className={`h-9 w-[64px] justify-center rounded-lg border px-0 transition-colors ${doneKey === 'bundle-csv' ? 'border-emerald-200 bg-emerald-50 text-emerald-700 focus:bg-emerald-50 focus:text-emerald-700' : 'border-slate-300 bg-white text-slate-700 focus:border-[#1e2b58] focus:bg-white focus:text-[#1e2b58]'}`}
+              className={`h-9 shrink-0 justify-center gap-1.5 rounded-lg border px-3 transition-colors ${doneKey === 'bundle-csv' ? 'border-emerald-200 bg-emerald-50 text-emerald-700 focus:bg-emerald-50 focus:text-emerald-700' : 'border-slate-300 bg-white text-slate-700 focus:border-[#1e2b58] focus:bg-white focus:text-[#1e2b58]'}`}
             >
-              <StateIcon pending={pendingKey === 'bundle-csv'} done={doneKey === 'bundle-csv'} idle={<span className="text-xs font-semibold">.csv</span>} />
+              <StateIcon pending={pendingKey === 'bundle-csv'} done={doneKey === 'bundle-csv'} idle={<Download className="size-3.5" aria-hidden="true" />} />
+              <span className="text-xs font-semibold">Todos (.csv)</span>
             </DropdownMenuItem>
           </div>
           <p role="status" aria-live="polite" className={`${feedback || isBusy ? 'flex' : 'sr-only'} items-center gap-1.5 text-[11px] leading-4 ${feedback?.tone === 'error' ? 'text-rose-700' : 'text-slate-500'}`}>
