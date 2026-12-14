@@ -50,6 +50,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 import { MonthlyAreaEvolutionChart } from '@/components/gerencial/MonthlyAreaEvolutionChart'
+import { ALL_AREAS_OPTION, areaFilterGroups, formatAreaSelection, getAreaLabel, isAllAreasSelection, matchesAreaSelection, toggleAreaOption } from '@/lib/area-catalog'
 
 type DashboardFilters = {
   year: string
@@ -68,27 +69,6 @@ type SelectFilterProps = {
   onChange: (value: string) => void
 }
 
-const areaFilterGroups = [
-  { label: 'Gerencias Comerciales', options: ['Gerencia Comercial Retail', 'Gerencia Comercial Corporativa'] },
-  { label: 'Vértices / Servicios', options: ['Consumer Insights (Retail Service)', 'Health Intelligence (Medicamentos)', 'Geomarketing'] },
-]
-
-// Mock mapping until the real Gerencia/Vértice catalog exists: each option groups the current data areas.
-const areaFilterScope: Record<string, string[]> = {
-  'Gerencia Comercial Retail': ['Comercial'],
-  'Gerencia Comercial Corporativa': ['Operaciones', 'Finanzas'],
-  'Consumer Insights (Retail Service)': ['Consumer Insights', 'Servicio'],
-  'Health Intelligence (Medicamentos)': ['Health Intelligence'],
-  Geomarketing: ['Marketing'],
-}
-
-const matchesAreaSelection = (selected: string[], area?: string) => (
-  selected.length === 0 || (area !== undefined && selected.some((option) => areaFilterScope[option]?.includes(area)))
-)
-
-const formatAreaSelection = (selected: string[]) => (
-  selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : `${selected.length} áreas seleccionadas`
-)
 const beneficiaryAliases: Record<string, string> = {
   'María Fernanda Ruiz': 'María F. Ruiz',
   'Ana Sofía Torres': 'Ana S. Torres',
@@ -370,36 +350,49 @@ function AppliedFiltersSummary({ filters }: { filters: DashboardFilters }) {
 }
 
 function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onChange: (value: string[]) => void }) {
-  const toggleOption = (option: string) => onChange(selected.includes(option) ? selected.filter((item) => item !== option) : [...selected, option])
+  const safeSelected = Array.isArray(selected) ? selected : []
+  const isAll = isAllAreasSelection(safeSelected)
+  const checkboxClassName = (checked: boolean) => `flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${checked ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`
   return (
     <div className={filterFieldClassName}>
       <span id="area-filter-label" className={filterLabelClassName}>Área</span>
       <DropdownMenu>
         <DropdownMenuTrigger aria-labelledby="area-filter-label" className="relative flex h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 pr-8 text-left text-xs text-slate-700 outline-none transition focus:border-[#1e2b58] focus:ring-2 focus:ring-indigo-100 data-popup-open:border-[#1e2b58]">
-          <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{selected.length === 0 ? 'Todas' : selected.length === 1 ? selected[0] : 'Áreas seleccionadas'}</span>
-          {selected.length > 1 && <span className="shrink-0 rounded-full bg-[#1A1446] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">{selected.length}</span>}
+          <span className="min-w-0 flex-1 truncate text-xs text-slate-700">{isAll ? ALL_AREAS_OPTION : safeSelected.length === 1 ? safeSelected[0] : 'Áreas seleccionadas'}</span>
+          {safeSelected.length > 1 && <span className="shrink-0 rounded-full bg-[#1A1446] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-white">{safeSelected.length}</span>}
           <FilterChevron />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="z-30 w-72 min-w-(--anchor-width) rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
-          {areaFilterGroups.map((group, index) => (
+        <DropdownMenuContent align="start" className="z-30 w-80 min-w-(--anchor-width) rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg">
+          <DropdownMenuItem
+            role="menuitemcheckbox"
+            aria-checked={isAll}
+            closeOnClick={false}
+            onClick={() => onChange([])}
+            className="gap-2.5 rounded-lg px-2 py-2 text-xs font-semibold text-slate-800 focus:bg-slate-50 focus:text-slate-900"
+          >
+            <span aria-hidden="true" className={checkboxClassName(isAll)}>{isAll && <Check className="size-3" strokeWidth={3} />}</span>
+            <span className="min-w-0 flex-1 truncate">{ALL_AREAS_OPTION}</span>
+          </DropdownMenuItem>
+          {areaFilterGroups.map((group) => (
             <DropdownMenuGroup key={group.label}>
-              {index > 0 && <DropdownMenuSeparator className="my-1 bg-slate-100" />}
+              <DropdownMenuSeparator className="my-1 bg-slate-100" />
               <DropdownMenuLabel className="px-2 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{group.label}</DropdownMenuLabel>
               {group.options.map((option) => {
-                const isChecked = selected.includes(option)
+                const isChecked = safeSelected.includes(option.value)
                 return (
                   <DropdownMenuItem
-                    key={option}
+                    key={option.value}
                     role="menuitemcheckbox"
                     aria-checked={isChecked}
                     closeOnClick={false}
-                    onClick={() => toggleOption(option)}
+                    onClick={() => onChange(toggleAreaOption(safeSelected, option.value))}
                     className="gap-2.5 rounded-lg px-2 py-2 text-xs text-slate-700 focus:bg-slate-50 focus:text-slate-900"
                   >
-                    <span aria-hidden="true" className={`flex w-4 h-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${isChecked ? 'border-[#1A1446] bg-[#1A1446] text-white' : 'border-slate-300 bg-white'}`}>
-                      {isChecked && <Check className="size-3" strokeWidth={3} />}
+                    <span aria-hidden="true" className={checkboxClassName(isChecked)}>{isChecked && <Check className="size-3" strokeWidth={3} />}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate">{option.value}</span>
+                      {option.hint && <span className="truncate text-[10px] leading-4 text-slate-400">{option.hint}</span>}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">{option}</span>
                   </DropdownMenuItem>
                 )
               })}
@@ -407,11 +400,8 @@ function AreaMultiSelectFilter({ selected, onChange }: { selected: string[]; onC
           ))}
           <DropdownMenuSeparator className="my-1 bg-slate-100" />
           <div className="flex items-center justify-between gap-2 px-2 py-1">
-            <span className="text-[10px] tabular-nums text-slate-500">{selected.length} de {Object.keys(areaFilterScope).length} seleccionadas</span>
-            <span className="flex items-center gap-1">
-              <button type="button" onClick={() => onChange(Object.keys(areaFilterScope))} className="rounded-md px-2 py-1 text-[#1A1446] transition hover:bg-slate-100"><span className="text-[11px] font-semibold">Todas</span></button>
-              <button type="button" onClick={() => onChange([])} disabled={selected.length === 0} className="rounded-md px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"><span className="text-[11px] font-semibold">Limpiar</span></button>
-            </span>
+            <span className="text-[10px] tabular-nums text-slate-500">{isAll ? 'Todas las áreas' : `${safeSelected.length} ${safeSelected.length === 1 ? 'seleccionada' : 'seleccionadas'}`}</span>
+            <button type="button" onClick={() => onChange([])} disabled={isAll} className="rounded-md px-2 py-1 text-slate-500 transition hover:bg-slate-100 disabled:opacity-40"><span className="text-[11px] font-semibold">Limpiar</span></button>
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -527,9 +517,10 @@ function downloadAnalyticsCsv(filename: string, headers: string[], rows: (string
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function ChartCard({ title, children, filters, rows, sortMode, onSort, exportData, filename }: {
+function ChartCard({ title, children, filters, rows, sortMode, onSort, exportData, filename, className = '' }: {
   title: string
   children: React.ReactNode
+  className?: string
   filters: DashboardFilters
   rows: AnalyticsRow[]
   sortMode: AnalyticsSort
@@ -541,7 +532,7 @@ function ChartCard({ title, children, filters, rows, sortMode, onSort, exportDat
   const amountKey = rows.some((row) => row.amount !== undefined) ? 'amount' : 'value'
   const activeFilters = `Período: ${formatPeriodSelection(filters.year, filters.month)} · Área: ${formatAreaSelection(filters.area)} · Solución comercial: ${filters.line} · Beneficiario: ${formatBeneficiarySelection(filters.beneficiary)} · Tipo: ${filters.type} · Estado: ${filters.status === 'Todos' ? 'Todos' : formatCommissionStatus(filters.status)}`
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
+    <section className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-5 ${className}`}>
       <header className="mb-2 flex min-w-0 items-center justify-between gap-3">
         <h3 className="min-w-0 truncate text-sm font-bold text-slate-900">{title}</h3>
         <DropdownMenu>
@@ -727,8 +718,8 @@ export default function GerencialCommissionView() {
     && (filters.status === 'Todos' || item.commissionStatuses.includes(filters.status))
   )
   const filteredBeneficiaryData = beneficiaryData.filter(matchesAnalyticsFilters)
-  const filteredAreaData = Array.from(new Set(filteredBeneficiaryData.map((item) => item.area))).map((name) => {
-    const entries = filteredBeneficiaryData.filter((item) => item.area === name)
+  const filteredAreaData = Array.from(new Set(filteredBeneficiaryData.map((item) => getAreaLabel(item.area)))).map((name) => {
+    const entries = filteredBeneficiaryData.filter((item) => getAreaLabel(item.area) === name)
     return { name, amount: entries.reduce((total, item) => total + item.amount, 0), commissionTypes: Array.from(new Set(entries.flatMap((item) => item.commissionTypes))), commissionStatuses: Array.from(new Set(entries.flatMap((item) => item.commissionStatuses))) }
   })
   const filteredTypeData = typeData.map((item) => {
@@ -820,7 +811,7 @@ export default function GerencialCommissionView() {
   }
 
   return (
-    <section aria-label="Control gerencial de comisiones" className="flex flex-col gap-4 font-sans">
+    <section aria-label="Control gerencial de comisiones" className="flex flex-col gap-4 pb-20 font-sans">
       <section aria-label="Filtros globales" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-end gap-2.5 xl:flex-nowrap">
           <PeriodFilter year={filters.year} month={filters.month} onChange={(value) => setFilters((current) => ({ ...current, ...value }))} />
@@ -1054,16 +1045,16 @@ export default function GerencialCommissionView() {
 
           <MonthlyAreaEvolutionChart metric="sales" title="Evolución mensual de ventas" description="Ventas netas por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={salesEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
+          <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-5">
             <div className="xl:col-span-3">
-              <MonthlyAreaEvolutionChart metric="commissions" title="Evolución mensual de comisiones" description="Histórico de cierre por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={commissionEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} />
+              <MonthlyAreaEvolutionChart metric="commissions" title="Evolución mensual de comisiones" description="Histórico de cierre por área y Total Compañía" year={filters.year} month={filters.month} areaSelection={filters.area} scale={commissionEvolutionScale} currency={salesCurrency} rate={USD_TO_BS_REFERENCE_RATE} className="h-full" />
             </div>
 
             <div className="xl:col-span-2">
-              <ChartCard title="Impacto en Cierre de Comisiones" filters={filters} rows={sortedImpactRows.map((row) => ({ name: row.name, amount: row.amount }))} sortMode={analyticsSort.impact} onSort={(mode) => setAnalyticsSortMode('impact', mode)} exportData={exportImpactCsv} filename="impacto-cierre-comisiones.csv">
+              <ChartCard className="flex h-full flex-col" title="Impacto en Cierre de Comisiones" filters={filters} rows={sortedImpactRows.map((row) => ({ name: row.name, amount: row.amount }))} sortMode={analyticsSort.impact} onSort={(mode) => setAnalyticsSortMode('impact', mode)} exportData={exportImpactCsv} filename="impacto-cierre-comisiones.csv">
               <p className="mb-3 text-[11px] text-slate-500">Ranking de incidencia en el período</p>
-              <div className="divide-y divide-slate-100">
-                {sortedImpactRows.map((row, index) => <div key={row.name} className="flex items-center gap-3 py-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-50 text-[10px] font-bold text-slate-500">{index + 1}</span><div className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{row.name}</strong><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${row.type === 'Cliente' ? 'bg-[#EFF6FF] text-[#1E2B58]' : 'bg-[#F1F5F9] text-[#334155]'}`}>{row.type}</span></div><strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{formatMoney(row.amount)}</strong></div>)}
+              <div className="flex flex-1 flex-col divide-y divide-slate-100">
+                {sortedImpactRows.map((row, index) => <div key={row.name} className="flex max-h-24 min-h-14 flex-1 items-center gap-3 py-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-50 text-[10px] font-bold text-slate-500">{index + 1}</span><div className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{row.name}</strong><span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${row.type === 'Cliente' ? 'bg-[#EFF6FF] text-[#1E2B58]' : 'bg-[#F1F5F9] text-[#334155]'}`}>{row.type}</span></div><strong className="shrink-0 text-xs font-bold tabular-nums text-slate-900">{formatMoney(row.amount)}</strong></div>)}
                 {sortedImpactRows.length === 0 && <p className="py-5 text-center text-xs text-slate-500">No hay registros de impacto para los filtros seleccionados.</p>}
               </div>
               </ChartCard>
