@@ -150,11 +150,11 @@ const kpis = [
 ]
 
 const exceptions = [
-  { title: 'Diferencias de conciliación', cases: 112, priority: 'Alta', amount: '$127,400', detail: 'Diferencias entre cobros aplicados, facturas y monto conciliado.' },
-  { title: 'Comisiones con pagos parciales', cases: 75, priority: 'Alta', amount: '$89,600', detail: 'Cobros parciales requieren recalcular la comisión liberable.' },
-  { title: 'Cobros adelantados con comisión diferida', cases: 41, priority: 'Media', amount: '$54,200', detail: 'El cobro anticipado requiere validación antes de liberar la comisión.' },
-  { title: 'Multipagos', cases: 28, priority: 'Media', amount: '$32,800', detail: 'Múltiples movimientos asociados a una misma factura.' },
-  { title: 'Pagos englobados', cases: 16, priority: 'Media', amount: '$21,400', detail: 'Pagos agrupados que necesitan asignación a cuentas por cobrar.' },
+  { code: 'EXC-CON-01', title: 'Diferencias de conciliación', cases: 112, priority: 'Alta', amount: '$127,400', detail: 'Diferencias entre cobros aplicados, facturas y monto conciliado.' },
+  { code: 'EXC-PPA-02', title: 'Comisiones con pagos parciales', cases: 75, priority: 'Alta', amount: '$89,600', detail: 'Cobros parciales requieren recalcular la comisión liberable.' },
+  { code: 'EXC-CAD-03', title: 'Cobros adelantados con comisión diferida', cases: 41, priority: 'Media', amount: '$54,200', detail: 'El cobro anticipado requiere validación antes de liberar la comisión.' },
+  { code: 'EXC-MPG-04', title: 'Multipagos', cases: 28, priority: 'Media', amount: '$32,800', detail: 'Múltiples movimientos asociados a una misma factura.' },
+  { code: 'EXC-PEN-05', title: 'Pagos englobados', cases: 16, priority: 'Media', amount: '$21,400', detail: 'Pagos agrupados que necesitan asignación a cuentas por cobrar.' },
 ]
 
 const closingProgress = [
@@ -644,7 +644,6 @@ export default function GerencialCommissionView() {
   }, [hierarchyTable])
   const showBackToTop = isScrolledDown && !isTableNearFloatingButton
   const [exceptionSearch, setExceptionSearch] = useState('')
-  const [exceptionClientSearch, setExceptionClientSearch] = useState('')
   const [exceptionPriority, setExceptionPriority] = useState('Todas')
   const [selectedException, setSelectedException] = useState<string | null>(null)
   const [tableSearch, setTableSearch] = useState('')
@@ -666,8 +665,7 @@ export default function GerencialCommissionView() {
     setHierarchyPage(0)
   }
 
-  const clientScopedExceptions = useMemo(() => {
-    const clientQuery = normalizeSearchText(exceptionClientSearch)
+  const globalExceptionRecords = useMemo(() => {
     const matchesClientProfile = (client?: string | null) => {
       const profile = impactRows.find((row) => row.name === client)
       return profile !== undefined
@@ -678,24 +676,42 @@ export default function GerencialCommissionView() {
         && matchesCommissionType(filters.type, profile.commissionType)
         && (filters.status === 'Todos' || profile.commissionStatus === filters.status)
     }
-    return exceptions.flatMap((item) => {
-      const records = (exceptionClientRecords[item.title] ?? []).filter((record) => (
-        normalizeSearchText(record.client).includes(clientQuery) && matchesClientProfile(record.client)
-      ))
-      if (records.length === 0) return []
-      return [{
-        ...item,
-        cases: records.reduce((total, record) => total + record.cases, 0),
-        amount: formatMoney(records.reduce((total, record) => total + record.amount, 0)),
-        clients: records.map((record) => record.client),
-      }]
-    })
-  }, [exceptionClientSearch, filters])
-  const exceptionEmptyMessage = exceptionClientSearch.trim() ? 'No se encontraron excepciones para el cliente buscado.' : 'No hay excepciones para los filtros aplicados.'
-  const filteredExceptions = useMemo(() => clientScopedExceptions.filter((item) => {
-    const matchesPriority = exceptionPriority === 'Todas' || item.priority === exceptionPriority
-    return matchesPriority && item.title.toLowerCase().includes(exceptionSearch.toLowerCase())
-  }), [clientScopedExceptions, exceptionPriority, exceptionSearch])
+    return exceptions.flatMap((item) => (exceptionClientRecords[item.title] ?? [])
+      .filter((record) => matchesClientProfile(record.client))
+      .map((record) => ({
+        key: `${item.code}-${record.client ?? 'sin-cliente'}`,
+        code: item.code,
+        title: item.title,
+        priority: item.priority,
+        client: record.client?.trim() || 'Cliente sin nombre',
+        cases: record.cases ?? 0,
+        amount: record.amount ?? 0,
+      })))
+  }, [filters])
+  const globalScopedExceptions = useMemo(() => exceptions.flatMap((item) => {
+    const records = globalExceptionRecords.filter((record) => record.code === item.code)
+    if (records.length === 0) return []
+    return [{
+      ...item,
+      cases: records.reduce((total, record) => total + record.cases, 0),
+      amount: formatMoney(records.reduce((total, record) => total + record.amount, 0)),
+    }]
+  }), [globalExceptionRecords])
+  const exceptionQuery = normalizeSearchText(exceptionSearch)
+  const matchesExceptionPriority = (priority: string) => exceptionPriority === 'Todas' || priority === exceptionPriority
+  const filteredExceptions = useMemo(() => globalScopedExceptions.filter((item) => (
+    exceptionPriority === 'Todas' || item.priority === exceptionPriority
+  )), [globalScopedExceptions, exceptionPriority])
+  const matchedExceptionRecords = useMemo(() => globalExceptionRecords.filter((record) => (
+    (exceptionPriority === 'Todas' || record.priority === exceptionPriority)
+    && [record.code, record.title, record.client].some((field) => normalizeSearchText(field).includes(exceptionQuery))
+  )), [globalExceptionRecords, exceptionPriority, exceptionQuery])
+  const visibleExceptionTotals = exceptionQuery
+    ? { cases: matchedExceptionRecords.reduce((total, record) => total + record.cases, 0), amount: matchedExceptionRecords.reduce((total, record) => total + record.amount, 0) }
+    : { cases: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.cases, 0), amount: globalExceptionRecords.filter((record) => matchesExceptionPriority(record.priority)).reduce((total, record) => total + record.amount, 0) }
+  const exceptionModalEmptyMessage = exceptionQuery
+    ? `No se encontraron excepciones para "${exceptionSearch.trim()}".`
+    : globalScopedExceptions.length === 0 ? 'No hay excepciones para los filtros aplicados.' : 'No hay excepciones con esta prioridad para los filtros aplicados.'
 
   const filteredTableRows = useMemo(() => tableRows.filter((row) => {
     const matchesText = `${row.client} ${row.beneficiary}`.toLowerCase().includes(tableSearch.toLowerCase())
@@ -774,7 +790,7 @@ export default function GerencialCommissionView() {
   const setFilter = (key: Exclude<keyof DashboardFilters, 'area' | 'beneficiary' | 'year' | 'month'>, value: string) => setFilters((current) => ({ ...current, [key]: value }))
   const clearFilters = () => {
     setFilters({ year: '2026', month: 'Julio', area: [], line: 'Todos', beneficiary: [], type: 'Todos', status: 'Todos' })
-    setExceptionClientSearch('')
+    setExceptionSearch('')
   }
 
   const exportImpactCsv = () => {
@@ -872,30 +888,14 @@ export default function GerencialCommissionView() {
                   Ver detalle <ChevronRight aria-hidden="true" className="size-4" />
                 </button>
               </div>
-              <label className="mb-2 flex h-10 items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3.5 text-slate-500 transition focus-within:border-[#1e2b58] focus-within:ring-2 focus-within:ring-indigo-100">
-                <Search aria-hidden="true" className="size-4 shrink-0" />
-                <input
-                  type="search"
-                  aria-label="Buscar excepciones por nombre del cliente"
-                  value={exceptionClientSearch}
-                  onChange={(event) => setExceptionClientSearch(event.target.value)}
-                  placeholder="Buscar por nombre del cliente..."
-                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
-                />
-                {exceptionClientSearch && (
-                  <button type="button" onClick={() => setExceptionClientSearch('')} aria-label="Limpiar búsqueda de cliente" title="Limpiar búsqueda" className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[#1A1446] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
-                    <X aria-hidden="true" className="size-3.5" />
-                  </button>
-                )}
-              </label>
               <div className="divide-y divide-slate-100" aria-live="polite">
-                {clientScopedExceptions.length === 0 && (
+                {globalScopedExceptions.length === 0 && (
                   <div role="status" className="mt-1 flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-8 text-center">
-                    <Search aria-hidden="true" className="size-5 text-slate-400" />
-                    <p className="text-pretty text-xs leading-relaxed text-slate-500">{exceptionEmptyMessage}</p>
+                    <AlertTriangle aria-hidden="true" className="size-5 text-slate-400" />
+                    <p className="text-pretty text-xs leading-relaxed text-slate-500">No hay excepciones para los filtros aplicados.</p>
                   </div>
                 )}
-                {clientScopedExceptions.map((item) => (
+                {globalScopedExceptions.map((item) => (
                   <button key={item.title} type="button" onClick={() => { setSelectedException(item.title); setExceptionOpen(true) }} className="flex w-full items-center gap-3 py-3 text-left transition hover:bg-slate-50/70">
                     <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
                     <span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold text-slate-800">{item.title}</strong><span className="text-[10px] tabular-nums text-slate-500">{formatCaseCount(item.cases)}</span></span>
@@ -1181,23 +1181,72 @@ export default function GerencialCommissionView() {
               <button type="button" aria-label="Cerrar detalle de excepciones" onClick={() => setExceptionOpen(false)} className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"><X className="size-4" /></button>
             </header>
             <div className="mx-5 mt-4 rounded-xl bg-[#1e2b58] px-4 py-3 text-white md:mx-6">
-              <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-indigo-200">IMPACTO TOTAL EN EXCEPCIONES</span><strong className="mt-1 block text-lg font-bold">262 casos · $333,600</strong>
+              <span className="block text-[9px] font-bold uppercase tracking-[.14em] text-indigo-200">IMPACTO TOTAL EN EXCEPCIONES</span><strong className="mt-1 block text-lg font-bold tabular-nums">{formatCaseCount(visibleExceptionTotals.cases)} · {formatMoney(visibleExceptionTotals.amount)}</strong>
             </div>
             <div className="flex flex-col gap-3 px-5 py-4 md:px-6">
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-400"><Search aria-hidden="true" className="size-4 shrink-0" /><input autoFocus aria-label="Buscar excepción" value={exceptionSearch} onChange={(event) => setExceptionSearch(event.target.value)} placeholder="Buscar excepción..." className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400" /></label>
+              <label className="flex h-10 items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3.5 text-slate-500 transition focus-within:border-[#1e2b58] focus-within:ring-2 focus-within:ring-indigo-100">
+                <Search aria-hidden="true" className="size-4 shrink-0" />
+                <input
+                  autoFocus
+                  type="search"
+                  aria-label="Buscar por código, regla o cliente"
+                  value={exceptionSearch}
+                  onChange={(event) => setExceptionSearch(event.target.value)}
+                  placeholder="Buscar código, regla o cliente..."
+                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {exceptionSearch && (
+                  <button type="button" onClick={() => setExceptionSearch('')} aria-label="Limpiar búsqueda" title="Limpiar búsqueda" className="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 hover:text-[#1A1446] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200">
+                    <X aria-hidden="true" className="size-3.5" />
+                  </button>
+                )}
+              </label>
               <div role="group" aria-label="Filtrar por prioridad" className="flex gap-2 overflow-x-auto">
                 {['Todas', 'Alta', 'Media'].map((item) => <button key={item} type="button" aria-pressed={exceptionPriority === item} onClick={() => setExceptionPriority(item)} className={`shrink-0 rounded-full border px-3 py-1.5 text-[10px] font-semibold transition ${exceptionPriority === item ? 'border-[#1e2b58] bg-[#1e2b58] text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>{item === 'Todas' ? 'Todas' : `${item} prioridad`}</button>)}
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 md:px-6">
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                {filteredExceptions.map((item) => <button key={item.title} type="button" aria-pressed={selectedException === item.title} onClick={() => setSelectedException(item.title)} className={`flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === item.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
-                  <span className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
-                  <span className="min-w-0 flex-1"><strong className="block text-xs font-semibold text-slate-800">{item.title}</strong><span className="mt-1 block text-[10px] leading-4 text-slate-500">{item.detail}</span><span className="mt-1.5 block text-[10px] font-medium tabular-nums text-slate-500">{formatCaseCount(item.cases)}</span></span>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${(exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media).badge}`}>{item.priority}</span>
-                  <strong className="w-[76px] shrink-0 pt-1 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
-                </button>)}
-                {filteredExceptions.length === 0 && <p className="px-4 py-8 text-center text-xs text-slate-500">{clientScopedExceptions.length === 0 ? exceptionEmptyMessage : 'No se encontraron excepciones.'}</p>}
+              {exceptionQuery && matchedExceptionRecords.length > 0 && (
+                <p aria-live="polite" className="mb-2 text-[11px] tabular-nums text-slate-500">{matchedExceptionRecords.length} {matchedExceptionRecords.length === 1 ? 'registro coincidente' : 'registros coincidentes'}</p>
+              )}
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200">
+                {exceptionQuery
+                  ? matchedExceptionRecords.map((record) => {
+                    const tone = exceptionPriorityTone[record.priority] ?? exceptionPriorityTone.Media
+                    return (
+                      <button key={record.key} type="button" aria-pressed={selectedException === record.title} onClick={() => setSelectedException(record.title)} className={`flex w-full items-center gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === record.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
+                        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone.icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block truncate text-xs font-semibold text-slate-800">{record.client}</strong>
+                          <span className="mt-1 block truncate text-[10px] text-slate-500"><span className="font-mono font-semibold text-slate-600">{record.code}</span> · {record.title}</span>
+                          <span className="mt-1 block text-[10px] font-medium tabular-nums text-slate-500">{formatCaseCount(record.cases)}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${tone.badge}`}>{record.priority}</span>
+                        <strong className="w-[76px] shrink-0 text-right text-xs font-bold tabular-nums text-slate-800">{formatMoney(record.amount)}</strong>
+                      </button>
+                    )
+                  })
+                  : filteredExceptions.map((item) => {
+                    const tone = exceptionPriorityTone[item.priority] ?? exceptionPriorityTone.Media
+                    return (
+                      <button key={item.code} type="button" aria-pressed={selectedException === item.title} onClick={() => setSelectedException(item.title)} className={`flex w-full items-start gap-3 p-3.5 text-left transition hover:bg-slate-50 ${selectedException === item.title ? 'bg-indigo-50/70' : 'bg-white'}`}>
+                        <span className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${tone.icon}`}><AlertTriangle aria-hidden="true" className="size-4" /></span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-xs font-semibold text-slate-800">{item.title}</strong>
+                          <span className="mt-1 block text-[10px] leading-4 text-slate-500">{item.detail}</span>
+                          <span className="mt-1.5 block text-[10px] font-medium tabular-nums text-slate-500"><span className="font-mono font-semibold text-slate-600">{item.code}</span> · {formatCaseCount(item.cases)}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${tone.badge}`}>{item.priority}</span>
+                        <strong className="w-[76px] shrink-0 pt-1 text-right text-xs font-bold tabular-nums text-slate-800">{item.amount}</strong>
+                      </button>
+                    )
+                  })}
+                {(exceptionQuery ? matchedExceptionRecords.length : filteredExceptions.length) === 0 && (
+                  <div role="status" className="flex flex-col items-center gap-2 bg-slate-50/60 px-6 py-10 text-center">
+                    <Search aria-hidden="true" className="size-5 text-slate-400" />
+                    <p className="text-pretty text-xs leading-relaxed text-slate-500">{exceptionModalEmptyMessage}</p>
+                  </div>
+                )}
               </div>
             </div>
           </section>
