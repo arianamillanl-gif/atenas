@@ -156,7 +156,7 @@ export default function CalendarioObligaciones({ contractTotal, withholdingRate,
             <CalendarClock aria-hidden="true" className="size-5" />
           </span>
           <div>
-            <h2 id={`${id}-title`} className="text-lg font-bold text-slate-900">Calendario de obligaciones</h2>
+            <h2 id={`${id}-title`} className="text-lg font-bold text-slate-900">Calendario de pagos</h2>
             <p className="text-xs text-slate-500">Define la estructura temporal y cuotas de cobro para la generación de la CxC</p>
           </div>
         </div>
@@ -203,7 +203,7 @@ export default function CalendarioObligaciones({ contractTotal, withholdingRate,
               </div>
             </div>
             <label className={labelClassName}>
-              <span>Cantidad de obligaciones</span>
+              <span>Cantidad de pagos</span>
               <input
                 type="number"
                 min="1"
@@ -221,7 +221,7 @@ export default function CalendarioObligaciones({ contractTotal, withholdingRate,
               </select>
             </label>
             <div className={labelClassName}>
-              <span id={`${id}-per-obligation`}>Importe por obligación</span>
+              <span id={`${id}-per-obligation`}>Importe por pago</span>
               <output aria-labelledby={`${id}-per-obligation`} className={`${readOnlyClassName} mt-1.5 justify-between font-mono font-bold text-slate-800`}>
                 <span>{`$ ${formatAmount(amountPerObligation)}`}</span>
                 <span className="font-sans text-[11px] font-semibold text-slate-400">USD</span>
