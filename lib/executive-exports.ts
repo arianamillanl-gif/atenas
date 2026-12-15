@@ -31,7 +31,11 @@ export type ExportSheet = {
   autoWidth?: boolean
   /** Landscape, fit-to-width page setup with the header row repeated on every printed page. */
   printSetup?: boolean
+  /** Parallel to rows; marks .xlsx-only summary rows for highlighted styling. */
+  rowKinds?: ExportRowKind[]
 }
+
+export type ExportRowKind = 'detail' | 'subtotal' | 'total'
 
 export type ExportTable = ExportSheet & {
   scopeNote: string
@@ -343,50 +347,138 @@ const buildSolutionMonthReport = (filters: ExportFilters): ExportTable => {
   }
 }
 
-// Mock quarterly targets per area (USD); actuals come from the same sales used in EXP-01 and EXP-02.
-const quarterTargets: Record<string, [number, number, number, number]> = {
-  'Comercial A': [1350000, 1650000, 1000000, 2600000],
-  'Comercial B': [980000, 1180000, 700000, 1900000],
-  'Health Intelligence': [800000, 960000, 560000, 1500000],
-  Geomarketing: [450000, 540000, 330000, 860000],
-  'Retail Services': [330000, 400000, 240000, 640000],
+// Mock quarterly targets per area (USD), spread evenly across the quarter's months. `null` = no target loaded yet (BLK-02).
+const quarterTargets: Record<string, [number | null, number | null, number | null, number | null]> = {
+  'Comercial A': [1350000, 2300000, 2400000, 2600000],
+  'Comercial B': [980000, 1180000, 1950000, 1900000],
+  'Health Intelligence': [800000, 1200000, 1450000, 1500000],
+  Geomarketing: [560000, 540000, 760000, 860000],
+  'Retail Services': [330000, 400000, null, 640000],
 }
 
+const monthlyTarget = (area: string, month: number) => {
+  const quarterTarget = quarterTargets[area]?.[Math.ceil(month / 3) - 1]
+  return quarterTarget === null || quarterTarget === undefined ? null : round2(quarterTarget / 3)
+}
+
+const THRESHOLD_NO_TARGET = 'SIN META'
+
+const thresholdStatus = (achievement: number | null) => {
+  if (achievement === null) return THRESHOLD_NO_TARGET
+  if (achievement >= 1.1) return '>=110% ACELERACIÓN'
+  if (achievement >= 0.95) return '>=95% LIBERADO'
+  if (achievement >= 0.85) return '85-94.9% SIN ACTIVACIÓN'
+  return '<85% BAJO META'
+}
+
+const ratio = (numerator: number, denominator: number) => (denominator > 0 ? Math.round((numerator / denominator) * 10000) / 10000 : null)
+
+const TARGET_COLUMNS: ExportColumn[] = [
+  { key: 'Anio', header: 'Anio', type: 'integer', width: 8 },
+  { key: 'Trimestre', header: 'Trimestre', type: 'text', width: 10 },
+  { key: 'Mes', header: 'Mes', type: 'integer', width: 6 },
+  { key: 'Area_Gerencia', header: 'Area_Gerencia', type: 'text', width: 20 },
+  { key: 'Meta_Comercial_USD', header: 'Meta_Comercial_USD', type: 'money', width: 20 },
+  { key: 'Venta_Verificada_USD', header: 'Venta_Verificada_USD', type: 'money', width: 20 },
+  { key: 'Diferencia_Meta_USD', header: 'Diferencia_Meta_USD', type: 'money', width: 20 },
+  { key: 'Cumplimiento_Meta_Pct', header: 'Cumplimiento_Meta_Pct', type: 'percent', width: 22 },
+  { key: 'Estado_Umbral', header: 'Estado_Umbral', type: 'text', width: 24 },
+  { key: 'Cobrado_Real_USD', header: 'Cobrado_Real_USD', type: 'money', width: 18 },
+  { key: 'Efectividad_Cobranza_Pct', header: 'Efectividad_Cobranza_Pct', type: 'percent', width: 24 },
+]
+
+type TargetFigures = { target: number | null; actual: number; collected: number }
+
+const targetMetrics = ({ target, actual, collected }: TargetFigures) => {
+  const achievement = target === null ? null : ratio(actual, target)
+  return {
+    Meta_Comercial_USD: target === null ? null : round2(target),
+    Venta_Verificada_USD: round2(actual),
+    Diferencia_Meta_USD: target === null ? null : round2(actual - target),
+    Cumplimiento_Meta_Pct: achievement,
+    Estado_Umbral: thresholdStatus(target === null ? null : achievement ?? 0),
+    Cobrado_Real_USD: round2(collected),
+    Efectividad_Cobranza_Pct: ratio(collected, actual),
+  }
+}
+
+// Summary rows compare sales against targets only for the areas that have one, so a missing target never inflates compliance.
+const summarize = (rows: (TargetFigures & { hasTarget: boolean })[]) => {
+  const withTarget = rows.filter((row) => row.hasTarget)
+  const target = withTarget.length > 0 ? withTarget.reduce((total, row) => total + (row.target ?? 0), 0) : null
+  const actualWithTarget = withTarget.reduce((total, row) => total + row.actual, 0)
+  const actual = rows.reduce((total, row) => total + row.actual, 0)
+  const collected = rows.reduce((total, row) => total + row.collected, 0)
+  const achievement = target === null ? null : ratio(actualWithTarget, target)
+  return {
+    Meta_Comercial_USD: target === null ? null : round2(target),
+    Venta_Verificada_USD: round2(actual),
+    Diferencia_Meta_USD: target === null ? null : round2(actualWithTarget - target),
+    Cumplimiento_Meta_Pct: achievement,
+    Estado_Umbral: thresholdStatus(target === null ? null : achievement ?? 0),
+    Cobrado_Real_USD: round2(collected),
+    Efectividad_Cobranza_Pct: ratio(collected, actual),
+  }
+}
+
+// Grain: Año × Trimestre × Mes × Área / Gerencia. Order: Anio DESC, Trimestre ASC, Mes ASC, Area_Gerencia ASC.
 const buildTargetsReport = (filters: ExportFilters): ExportTable => {
-  const cur = currencyLabel(filters)
-  const columns: ExportColumn[] = [
-    { key: 'area', header: 'Área', type: 'text', width: 20 },
-    { key: 'quarter', header: 'Trimestre', type: 'text', width: 11 },
-    { key: 'months', header: 'Meses incluidos', type: 'text', width: 16 },
-    { key: 'target', header: `Meta (${cur})`, type: 'money', width: 16 },
-    { key: 'actual', header: `Venta real (${cur})`, type: 'money', width: 18 },
-    { key: 'achievement', header: 'Cumplimiento %', type: 'percent', width: 15 },
-    { key: 'gap', header: `Brecha (${cur})`, type: 'money', width: 16 },
-    { key: 'status', header: 'Estado', type: 'text', width: 14 },
-  ]
   const sales = scopedSales(filters)
-  const areas = Array.from(new Set(clientProfiles.map((profile) => profile.area))).filter((area) => matchesFilter(filters.area, area))
-  const lastQuarter = Math.ceil(filters.month / 3)
-  const rows: ExportRow[] = areas.flatMap((area) => Array.from({ length: lastQuarter }, (_, quarterIndex) => {
-    const firstMonth = quarterIndex * 3 + 1
-    const lastMonth = Math.min(firstMonth + 2, filters.month)
-    const isPartial = lastMonth < firstMonth + 2
-    const fullTarget = quarterTargets[area]?.[quarterIndex] ?? 0
-    const target = isPartial ? fullTarget * ((lastMonth - firstMonth + 1) / 3) : fullTarget
-    const actual = sales.filter((sale) => sale.profile.area === area && sale.month >= firstMonth && sale.month <= lastMonth).reduce((total, sale) => total + sale.amount, 0)
-    const achievement = target > 0 ? actual / target : 0
-    return {
-      area,
-      quarter: `${filters.year}-T${quarterIndex + 1}`,
-      months: `${MONTH_SHORT[firstMonth - 1]}–${MONTH_SHORT[lastMonth - 1]}${isPartial ? ' (parcial)' : ''}`,
-      target: toCurrency(target, filters),
-      actual: toCurrency(actual, filters),
-      achievement: round2(achievement * 10000) / 10000,
-      gap: toCurrency(actual - target, filters),
-      status: achievement >= 1 ? 'Cumplida' : achievement >= 0.9 ? 'En riesgo' : 'No cumplida',
+  const areas = Array.from(new Set(clientProfiles.map((profile) => profile.area)))
+    .filter((area) => matchesFilter(filters.area, area))
+    .sort((a, b) => a.localeCompare(b, 'es'))
+
+  const details = Array.from({ length: filters.month }, (_, index) => index + 1).flatMap((month) => areas.map((area) => {
+    const monthSales = sales.filter((sale) => sale.month === month && sale.profile.area === area)
+    const figures: TargetFigures = {
+      target: monthlyTarget(area, month),
+      actual: monthSales.reduce((total, sale) => total + sale.amount, 0),
+      collected: monthSales.reduce((total, sale) => total + sale.collected, 0),
     }
+    return { year: filters.year, quarter: Math.ceil(month / 3), month, area, figures }
   }))
-  return { sheetName: 'EXP-03 Metas x Trimestre', columns, rows, scopeNote: `${cumulativeNote(filters)}. Metas del trimestre en curso prorrateadas por los meses cerrados.` }
+
+  const toRow = (detail: (typeof details)[number]): ExportRow => ({
+    Anio: detail.year,
+    Trimestre: `Q${detail.quarter}`,
+    Mes: detail.month,
+    Area_Gerencia: detail.area,
+    ...targetMetrics(detail.figures),
+  })
+  const summaryInput = (items: typeof details) => items.map((detail) => ({ ...detail.figures, hasTarget: detail.figures.target !== null }))
+
+  const rows = details.map(toRow)
+
+  const xlsxRows: ExportRow[] = []
+  const rowKinds: ExportRowKind[] = []
+  Array.from(new Set(details.map((detail) => detail.quarter))).forEach((quarter) => {
+    const quarterDetails = details.filter((detail) => detail.quarter === quarter)
+    quarterDetails.forEach((detail) => { xlsxRows.push(toRow(detail)); rowKinds.push('detail') })
+    xlsxRows.push({ Anio: filters.year, Trimestre: `Q${quarter}`, Mes: null, Area_Gerencia: `Subtotal Q${quarter}`, ...summarize(summaryInput(quarterDetails)) })
+    rowKinds.push('subtotal')
+  })
+  xlsxRows.push({ Anio: filters.year, Trimestre: null, Mes: null, Area_Gerencia: 'Total Compañía', ...summarize(summaryInput(details)) })
+  rowKinds.push('total')
+
+  const missingTargets = details.filter((detail) => detail.figures.target === null)
+  const sheetName = 'Metas_Cumplimiento'
+
+  return {
+    sheetName,
+    columns: TARGET_COLUMNS,
+    rows,
+    sheets: [{ sheetName, columns: TARGET_COLUMNS, rows: xlsxRows, rowKinds, autoWidth: true, printSetup: true }],
+    recordCounts: [['Registros exportados (detalle)', String(rows.length)], ['Filas de resumen (.xlsx)', `${rowKinds.filter((kind) => kind !== 'detail').length} (subtotales por trimestre + Total Compañía)`]],
+    metadataExtra: [
+      ['Estado de dependencia BLK-02', missingTargets.length > 0
+        ? `Pendiente: metas comerciales de referencia (mock); ${missingTargets.length} combinación(es) área/mes sin meta cargada se informan como "SIN META".`
+        : 'Pendiente: metas comerciales de referencia (mock), sin combinaciones faltantes.'],
+      ['Grano', 'Año × Trimestre × Mes × Área / Gerencia'],
+      ['Orden', 'Anio DESC, Trimestre ASC, Mes ASC, Area_Gerencia ASC'],
+      ['Umbrales', '<85% BAJO META · 85-94.9% SIN ACTIVACIÓN · >=95% LIBERADO · >=110% ACELERACIÓN · SIN META'],
+    ],
+    scopeNote: `${cumulativeNote(filters)}. Montos en USD. Meta mensual = meta trimestral / 3. Subtotales y Total Compañía calculan el cumplimiento solo sobre áreas con meta; el CSV contiene solo filas de detalle.`,
+  }
 }
 
 const buildClientProductMatrix = (filters: ExportFilters): ExportTable => {
@@ -501,8 +593,17 @@ export const buildXlsx = async (report: ExportReportDefinition, table: ExportTab
   dataSheets.forEach((dataSheet) => {
     const sheet = workbook.addWorksheet(dataSheet.sheetName.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] })
     sheet.columns = dataSheet.columns.map((column) => ({ header: column.header, key: column.key, width: columnWidth(dataSheet, column), style: XLSX_FORMATS[column.type] ? { numFmt: XLSX_FORMATS[column.type] } : {} }))
-    dataSheet.rows.forEach((row) => {
-      sheet.addRow(Object.fromEntries(dataSheet.columns.map((column) => [column.key, toExcelValue(row[column.key] ?? null, column.type)])))
+    dataSheet.rows.forEach((row, index) => {
+      const added = sheet.addRow(Object.fromEntries(dataSheet.columns.map((column) => [column.key, toExcelValue(row[column.key] ?? null, column.type)])))
+      const kind = dataSheet.rowKinds?.[index]
+      if (kind === 'subtotal') {
+        added.font = { bold: true, color: { argb: 'FF1E2B58' } }
+        added.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EBF4' } }
+      } else if (kind === 'total') {
+        added.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+        added.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E2B58' } }
+        added.border = { top: { style: 'medium', color: { argb: 'FF1E2B58' } } }
+      }
     })
     const headerRow = sheet.getRow(1)
     headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } }
