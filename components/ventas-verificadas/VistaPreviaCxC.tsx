@@ -2,18 +2,10 @@
 
 import { useState } from 'react'
 import { Calculator, Info, RefreshCw } from 'lucide-react'
-import { SERVICE_CATALOG, fmt, parseAmount, type ServiceLine } from './data'
+import { SERVICE_CATALOG, fmt, parseAmount, paymentDueDates, paymentNetAmounts, type ServiceLine } from './data'
 import { SectionCard } from './fields'
 
 type Installment = { date: string; items: { service: string; cuota: string }[]; base: number; iva: number; retencion: number; total: number }
-
-const STEP_MONTHS = { Única: 0, Mensual: 1, Trimestral: 3, Semestral: 6, Anual: 12 } as const
-
-function addMonths(iso: string, months: number) {
-  const [y, m, d] = iso.split('-').map(Number)
-  const date = new Date(Date.UTC(y, m - 1 + months, d))
-  return date.toISOString().slice(0, 10)
-}
 
 const toDisplay = (iso: string) => iso.split('-').reverse().join('/')
 
@@ -23,14 +15,14 @@ export function buildSchedule(lines: ServiceLine[]): Installment[] {
     const amount = parseAmount(line.monto)
     if (line.valor === 'Abonado' || !line.serviceId || amount <= 0) continue
     const name = SERVICE_CATALOG.find((s) => s.id === line.serviceId)?.name ?? line.serviceId
-    const n = line.pago.modalidad === 'Contado' ? 1 : line.pago.cuotas
-    const step = STEP_MONTHS[line.pago.periodicidad] || 1
-    const share = Math.floor((amount / n) * 100) / 100
+    const dueDates = paymentDueDates(line.pago)
+    const bases = paymentNetAmounts(amount, line.pago)
+    const n = dueDates.length
     for (let i = 0; i < n; i++) {
-      const base = i === n - 1 ? Math.round((amount - share * (n - 1)) * 100) / 100 : share
+      const base = bases[i]
       const iva = line.pago.iva === 'Gravado 16%' ? base * 0.16 : 0
       const retencion = { 'Sin retención': 0, 'IVA 75%': iva * 0.75, 'IVA 100%': iva, 'ISLR 2%': base * 0.02 }[line.pago.retencion]
-      const date = addMonths(line.pago.inicio || '2026-11-15', i * step)
+      const date = dueDates[i]
       const row = byDate.get(date) ?? { date, items: [], base: 0, iva: 0, retencion: 0, total: 0 }
       row.items.push({ service: name, cuota: `${i + 1}/${n}` })
       row.base += base
@@ -44,11 +36,13 @@ export function buildSchedule(lines: ServiceLine[]): Installment[] {
 }
 
 export default function VistaPreviaCxC({ lines }: { lines: ServiceLine[] }) {
-  const signature = JSON.stringify(lines.map(({ expanded, ...rest }) => rest))
+  // Percentage edits are excluded from the signature so the computed schedule refreshes live; structural changes still require recalculating.
+  const signature = JSON.stringify(lines.map(({ expanded, ...rest }) => ({ ...rest, pago: { ...rest.pago, distribucion: undefined } })))
   const [snapshot, setSnapshot] = useState<{ signature: string; rows: Installment[] } | null>(null)
-  const stale = snapshot && snapshot.signature !== signature
+  const stale = Boolean(snapshot && snapshot.signature !== signature)
+  const rows = snapshot ? (stale ? snapshot.rows : buildSchedule(lines)) : []
   const excluded = lines.filter((l) => l.valor === 'Abonado').length
-  const totals = snapshot?.rows.reduce((acc, r) => ({ base: acc.base + r.base, iva: acc.iva + r.iva, retencion: acc.retencion + r.retencion, total: acc.total + r.total }), { base: 0, iva: 0, retencion: 0, total: 0 })
+  const totals = !snapshot ? undefined : rows.reduce((acc, r) => ({ base: acc.base + r.base, iva: acc.iva + r.iva, retencion: acc.retencion + r.retencion, total: acc.total + r.total }), { base: 0, iva: 0, retencion: 0, total: 0 })
 
   return (
     <SectionCard
@@ -78,7 +72,7 @@ export default function VistaPreviaCxC({ lines }: { lines: ServiceLine[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {snapshot.rows.map((row) => (
+                {rows.map((row) => (
                   <tr key={row.date} className="align-top">
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800 tabular-nums">{toDisplay(row.date)}</td>
                     <td className="px-4 py-3"><div className="flex flex-wrap gap-1.5">{row.items.map((item) => <span key={item.service + item.cuota} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{item.service}<span className="font-semibold text-slate-500 tabular-nums">{item.cuota}</span></span>)}</div></td>
@@ -88,12 +82,12 @@ export default function VistaPreviaCxC({ lines }: { lines: ServiceLine[] }) {
                     <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{fmt(row.total)}</td>
                   </tr>
                 ))}
-                {snapshot.rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">No hay servicios vendidos con monto para generar CxC.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">No hay servicios vendidos con monto para generar CxC.</td></tr>}
               </tbody>
-              {totals && snapshot.rows.length > 0 && (
+              {totals && rows.length > 0 && (
                 <tfoot className="border-t border-slate-200 bg-[#1E2B58]/[0.03] text-[13px] font-semibold text-slate-900">
                   <tr>
-                    <td className="px-4 py-3" colSpan={2}>Total consolidado · <span className="tabular-nums">{snapshot.rows.length}</span> vencimientos</td>
+                    <td className="px-4 py-3" colSpan={2}>Total consolidado · <span className="tabular-nums">{rows.length}</span> vencimientos</td>
                     <td className="px-4 py-3 text-right tabular-nums">{fmt(totals.base)}</td>
                     <td className="px-4 py-3 text-right tabular-nums">{fmt(totals.iva)}</td>
                     <td className="px-4 py-3 text-right tabular-nums text-rose-600">−{fmt(totals.retencion)}</td>

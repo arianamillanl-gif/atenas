@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, Lock, Plus, Trash2 } from 'lucide-react'
-import { PROVIDERS, SERVICE_CATALOG, defaultTerms, emptyLine, fmtUsd, parseAmount, type PaymentTerms, type ServiceLine } from './data'
+import { PROVIDERS, SERVICE_CATALOG, defaultTerms, emptyLine, equalSplit, fmtUsd, pagosLabel, parseAmount, paymentCount, serviceModality, paymentDueDates, paymentNetAmounts, roundCents, sharesTotal, type PaymentTerms, type ServiceLine } from './data'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Collapse, FieldLabel, NativeSelect, SearchableSelect, SectionCard, Segmented, Toggle, controlClass } from './fields'
 
@@ -41,26 +41,85 @@ export function ReconciliationBar({ total, assigned }: { total: number; assigned
   )
 }
 
-function PaymentTermsPanel({ terms, disabled, onChange }: { terms: PaymentTerms; disabled: boolean; onChange: (terms: PaymentTerms) => void }) {
+const toDisplayDate = (iso: string) => iso.split('-').reverse().join('/')
+
+function PaymentSchedule({ base, terms, disabled, onChange }: { base: number; terms: PaymentTerms; disabled: boolean; onChange: (distribucion: string[]) => void }) {
+  const n = paymentCount(terms)
+  const shares = terms.distribucion.length === n ? terms.distribucion : equalSplit(n)
+  const dueDates = paymentDueDates(terms)
+  const netAmounts = paymentNetAmounts(base, terms)
+  const totalPct = sharesTotal(terms)
+  const balanced = Math.abs(totalPct - 100) < 0.005
+  const totalNet = roundCents(netAmounts.reduce((sum, amount) => sum + amount, 0))
+
+  const setShare = (index: number, value: string) => onChange(shares.map((share, i) => (i === index ? value : share)))
+
+  return (
+    <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-slate-700">Calendario de pagos</span>
+        <button type="button" disabled={disabled} onClick={() => onChange([])} className="text-[11px] font-semibold text-[#1E2B58] transition hover:underline disabled:pointer-events-none disabled:opacity-40">Distribuir en partes iguales</button>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+        <table className="w-full min-w-[420px] text-left text-xs">
+          <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Pago</th>
+              <th scope="col" className="px-3 py-2 font-medium">Vencimiento</th>
+              <th scope="col" className="w-32 px-3 py-2 text-right font-medium">%</th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">Importe neto</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {shares.map((share, index) => (
+              <tr key={index}>
+                <td className="px-3 py-1.5 font-semibold text-slate-500 tabular-nums">{index + 1}/{n}</td>
+                <td className="px-3 py-1.5 text-slate-700 tabular-nums">{toDisplayDate(dueDates[index])}</td>
+                <td className="px-3 py-1.5">
+                  <div className="relative">
+                    <input inputMode="decimal" disabled={disabled} aria-label={`Porcentaje del pago ${index + 1}`} value={share} onChange={(e) => setShare(index, e.target.value.replace(/[^\d.]/g, ''))} onBlur={() => share && setShare(index, parseAmount(share).toFixed(2))} className={`${controlClass} h-8 pr-7 text-right tabular-nums`} />
+                    <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[11px] text-slate-400">%</span>
+                  </div>
+                </td>
+                <td className="px-3 py-1.5 text-right font-semibold text-slate-900 tabular-nums" aria-live="polite">{fmtUsd(netAmounts[index])}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-slate-200 bg-slate-50/70 font-semibold">
+            <tr>
+              <td colSpan={2} className="px-3 py-2 text-slate-600">Total</td>
+              <td className={`px-3 py-2 text-right tabular-nums ${balanced ? 'text-emerald-700' : 'text-amber-700'}`}>{totalPct.toFixed(2)} %</td>
+              <td className="px-3 py-2 text-right text-[#1E2B58] tabular-nums">{fmtUsd(totalNet)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {!balanced && <p role="status" className="flex items-center gap-1.5 text-[11px] font-medium text-amber-700"><AlertTriangle size={12} aria-hidden="true" />La distribución debe sumar 100 % (actual {totalPct.toFixed(2)} %).</p>}
+    </div>
+  )
+}
+
+function PaymentTermsPanel({ base, terms, disabled, onChange }: { base: number; terms: PaymentTerms; disabled: boolean; onChange: (terms: PaymentTerms) => void }) {
   const set = <K extends keyof PaymentTerms>(key: K, value: PaymentTerms[K]) => onChange({ ...terms, [key]: value })
   return (
     <fieldset disabled={disabled} className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
       <legend className="sr-only">Condiciones de pago</legend>
-      <div><FieldLabel>Modalidad</FieldLabel><NativeSelect disabled={disabled} value={terms.modalidad} onChange={(v) => onChange({ ...terms, modalidad: v as PaymentTerms['modalidad'], ...(v === 'Contado' ? { cuotas: 1, periodicidad: 'Única' as const } : terms.periodicidad === 'Única' ? { periodicidad: 'Mensual' as const, cuotas: Math.max(terms.cuotas, 2) } : {}) })} options={['Contado', 'Cuotas', 'Recurrente']} /></div>
+      <div><FieldLabel>Modalidad</FieldLabel><NativeSelect disabled={disabled} value={terms.modalidad} onChange={(v) => onChange({ ...terms, distribucion: [], modalidad: v as PaymentTerms['modalidad'], ...(v === 'Contado' ? { cuotas: 1, periodicidad: 'Única' as const } : terms.periodicidad === 'Única' ? { periodicidad: 'Mensual' as const, cuotas: Math.max(terms.cuotas, 2) } : {}) })} options={['Contado', 'Cuotas', 'Recurrente']} /></div>
       <div><FieldLabel>Periodicidad</FieldLabel><NativeSelect disabled={disabled || terms.modalidad === 'Contado'} value={terms.periodicidad} onChange={(v) => set('periodicidad', v as PaymentTerms['periodicidad'])} options={terms.modalidad === 'Contado' ? ['Única'] : ['Mensual', 'Trimestral', 'Semestral', 'Anual']} /></div>
-      <div><FieldLabel>Cuotas</FieldLabel><input type="number" min={1} max={36} disabled={disabled || terms.modalidad === 'Contado'} value={terms.cuotas} onChange={(e) => set('cuotas', Math.min(36, Math.max(1, Number(e.target.value) || 1)))} className={`${controlClass} tabular-nums`} /></div>
+      <div><FieldLabel>Cantidad de pagos</FieldLabel><input type="number" min={1} max={36} disabled={disabled || terms.modalidad === 'Contado'} value={terms.cuotas} onChange={(e) => onChange({ ...terms, cuotas: Math.min(36, Math.max(1, Number(e.target.value) || 1)), distribucion: [] })} className={`${controlClass} tabular-nums`} /></div>
       <div><FieldLabel>Inicio de cobro</FieldLabel><input type="date" disabled={disabled} value={terms.inicio} onChange={(e) => set('inicio', e.target.value)} className={`${controlClass} tabular-nums`} /></div>
       <div><FieldLabel>Moneda</FieldLabel><NativeSelect disabled={disabled} value={terms.moneda} onChange={(v) => set('moneda', v as PaymentTerms['moneda'])} options={['USD', 'VES', 'EUR']} /></div>
       <div><FieldLabel>IVA</FieldLabel><NativeSelect disabled={disabled} value={terms.iva} onChange={(v) => set('iva', v as PaymentTerms['iva'])} options={['Gravado 16%', 'Exento', 'Exonerado']} /></div>
       <div><FieldLabel>Retenciones</FieldLabel><NativeSelect disabled={disabled} value={terms.retencion} onChange={(v) => set('retencion', v as PaymentTerms['retencion'])} options={['Sin retención', 'IVA 75%', 'IVA 100%', 'ISLR 2%']} /></div>
       <div><FieldLabel>Política Cambiaria</FieldLabel><NativeSelect disabled={disabled} value={terms.politica} onChange={(v) => set('politica', v as PaymentTerms['politica'])} options={['Tasa BCV del día de pago', 'Tasa BCV de emisión', 'Tasa fija contractual']} /></div>
+      {paymentCount(terms) >= 2 && <PaymentSchedule base={base} terms={terms} disabled={disabled} onChange={(distribucion) => set('distribucion', distribucion)} />}
     </fieldset>
   )
 }
 
 function hasEnteredServiceData(line: ServiceLine) {
   const defaultPayment = defaultTerms()
-  const paymentTermsChanged = (Object.keys(defaultPayment) as (keyof PaymentTerms)[]).some((key) => line.pago[key] !== defaultPayment[key])
+  const paymentTermsChanged = (Object.keys(defaultPayment) as (keyof PaymentTerms)[]).some((key) => JSON.stringify(line.pago[key]) !== JSON.stringify(defaultPayment[key]))
 
   return Boolean(
     line.serviceId ||
@@ -81,12 +140,19 @@ function ServiceRow({ index, line, onChange, onRemove, canRemove }: { index: num
   const isAbonado = line.valor === 'Abonado'
   const set = <K extends keyof ServiceLine>(key: K, value: ServiceLine[K]) => onChange({ ...line, [key]: value })
   const id = (name: string) => `${line.id}-${name}`
-  const summary = [line.pago.modalidad, line.pago.modalidad !== 'Contado' && `${line.pago.cuotas} × ${line.pago.periodicidad.toLowerCase()}`, line.pago.moneda, line.pago.iva].filter(Boolean).join(' · ')
+  const summary = [line.pago.modalidad, line.pago.modalidad !== 'Contado' && `${line.pago.cuotas} pagos · ${line.pago.periodicidad.toLowerCase()}`, line.pago.moneda, line.pago.iva].filter(Boolean).join(' · ')
 
   return (
     <article id={`${line.id}-card`} className="scroll-mt-20 rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:border-slate-300/80">
       <header className="flex min-w-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
         <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{service?.name ?? 'Nuevo servicio'}</h3>
+        {!isAbonado && (
+          <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">
+            <span className="font-semibold text-[#1E2B58] tabular-nums">{serviceModality(line.pago)} · {pagosLabel(paymentCount(line.pago))}</span>
+            {line.operacion && <><span aria-hidden="true" className="text-slate-300">|</span>{line.operacion}</>}
+          </span>
+        )}
+        {isAbonado && line.operacion && <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">{line.operacion}</span>}
         {isAbonado && <span className="hidden shrink-0 items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700 sm:inline-flex"><Lock size={10} />Abonado $0</span>}
         <span className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">{fmtUsd(parseAmount(line.monto))}</span>
         <button type="button" onClick={onRemove} disabled={!canRemove} aria-label={`Eliminar servicio ${index + 1}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:pointer-events-none disabled:opacity-30"><Trash2 size={15} /></button>
@@ -130,8 +196,8 @@ function ServiceRow({ index, line, onChange, onRemove, canRemove }: { index: num
           <div className="flex h-10 items-center"><Toggle label="Aplica comisión" checked={line.comision} disabled={isAbonado} onChange={(v) => set('comision', v)} /></div>
         </div>
         <div className="xl:col-span-3">
-          <span className="mb-1.5 block text-xs font-medium text-slate-600">¿Subcontratado?</span>
-          <div className="flex h-10 items-center"><Toggle label="Servicio subcontratado" checked={line.subcontratado} onChange={(v) => set('subcontratado', v)} /></div>
+          <span className="mb-1.5 block text-xs font-medium text-slate-600">¿Tiene proveedor?</span>
+          <div className="flex h-10 items-center"><Toggle label="Tiene proveedor" checked={line.subcontratado} onChange={(v) => set('subcontratado', v)} /></div>
         </div>
 
         <div className="md:col-span-2 xl:col-span-12">
@@ -164,7 +230,7 @@ function ServiceRow({ index, line, onChange, onRemove, canRemove }: { index: num
         <Collapse open={line.expanded}>
           <div className="px-5 pb-5">
             {isAbonado && <p className="mb-3 flex items-center gap-2 rounded-lg bg-sky-50 px-3 py-2 text-[11px] font-medium text-sky-700"><Lock size={12} />Servicio abonado: no genera cuentas por cobrar ni cronograma de pagos.</p>}
-            <PaymentTermsPanel terms={line.pago} disabled={isAbonado} onChange={(pago) => set('pago', pago)} />
+            <PaymentTermsPanel base={parseAmount(line.monto)} terms={line.pago} disabled={isAbonado} onChange={(pago) => set('pago', pago)} />
           </div>
         </Collapse>
       </div>
