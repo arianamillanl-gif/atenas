@@ -29,6 +29,8 @@ export type ExportSheet = {
   rows: ExportRow[]
   /** Widens each .xlsx column to fit its header and longest value, plus a margin. */
   autoWidth?: boolean
+  /** Landscape, fit-to-width page setup with the header row repeated on every printed page. */
+  printSetup?: boolean
 }
 
 export type ExportTable = ExportSheet & {
@@ -37,6 +39,8 @@ export type ExportTable = ExportSheet & {
   sheets?: ExportSheet[]
   /** Replaces the default "Registros exportados" metadata line. */
   recordCounts?: [string, string][]
+  /** Report-specific metadata lines appended after the record counts. */
+  metadataExtra?: [string, string][]
 }
 
 export type ExportReportDefinition = {
@@ -76,6 +80,8 @@ type ClientProfile = {
   client: string
   solution: string
   product: string
+  /** False for ad-hoc products sold outside the solution's catalog vertex. */
+  inVertex: boolean
   area: string
   manager: string
   leader: string
@@ -92,11 +98,11 @@ type ClientProfile = {
 
 // Closing-month amounts mirror the "Conciliación por cliente" table of the executive board.
 const clientProfiles: ClientProfile[] = [
-  { client: 'Grupo Andino S.A.', solution: 'Consumer Insights', product: 'Panel de Consumo Masivo', area: 'Comercial A', manager: 'Patricia Salazar', leader: 'Jorge Villalobos', executive: 'María Fernanda Ruiz', clientClass: 'Platinum', contractType: 'CONTINUO', commissionType: 'Venta Nueva', closingAmount: 842500, closingCollected: 842500, closingCommission: 691200, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'María Fernanda Ruiz', role: 'Ejecutiva comercial', share: 0.6 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.4 }] },
-  { client: 'Inversiones Litoral', solution: 'Geomarketing', product: 'Mapa de Potencial Comercial', area: 'Comercial B', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Carlos Mendoza', clientClass: 'Gold', contractType: 'PUNTUAL', commissionType: 'Renovación', closingAmount: 615000, closingCollected: 598000, closingCommission: 488400, closingStatus: 'En Revisión', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 1 }] },
-  { client: 'Red Médica Nacional', solution: 'Health Intelligence', product: 'Monitor de Prescripción Médica', area: 'Health Intelligence', manager: 'Elena Rojas', leader: 'Andrés Castillo', executive: 'Ana Sofía Torres', clientClass: 'Silver', contractType: 'CONTINUO', commissionType: 'Venta Nueva', closingAmount: 496000, closingCollected: 496000, closingCommission: 412600, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Ana Sofía Torres', role: 'Ejecutiva comercial', share: 0.7 }, { name: 'Luis Ramírez', role: 'Soporte técnico', share: 0.3 }] },
-  { client: 'Constructora Norte', solution: 'Geomarketing', product: 'Estudio de Ubicación de Proyectos', area: 'Geomarketing', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Luis Ramírez', clientClass: 'Bronze', contractType: 'PUNTUAL', commissionType: 'On Hand', closingAmount: 278000, closingCollected: 278000, closingCommission: 227000, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Luis Ramírez', role: 'Ejecutivo comercial', share: 1 }] },
-  { client: 'Logística Integral', solution: 'Retail Services', product: 'Auditoría de Punto de Venta', area: 'Retail Services', manager: 'Gabriel Méndez', leader: 'Sofía Herrera', executive: 'Carlos Mendoza', clientClass: 'No Clasificado', contractType: 'CONTINUO', commissionType: 'Renovación', closingAmount: 200000, closingCollected: 165500, closingCommission: 168000, closingStatus: 'Congelado / Diferido', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 0.5 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.5 }] },
+  { client: 'Grupo Andino S.A.', solution: 'Consumer Insights', product: 'Panel de Consumo Masivo', inVertex: true, area: 'Comercial A', manager: 'Patricia Salazar', leader: 'Jorge Villalobos', executive: 'María Fernanda Ruiz', clientClass: 'Platinum', contractType: 'CONTINUO', commissionType: 'Venta Nueva', closingAmount: 842500, closingCollected: 842500, closingCommission: 691200, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'María Fernanda Ruiz', role: 'Ejecutiva comercial', share: 0.6 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.4 }] },
+  { client: 'Inversiones Litoral', solution: 'Geomarketing', product: 'Mapa de Potencial Comercial', inVertex: true, area: 'Comercial B', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Carlos Mendoza', clientClass: 'Gold', contractType: 'PUNTUAL', commissionType: 'Renovación', closingAmount: 615000, closingCollected: 598000, closingCommission: 488400, closingStatus: 'En Revisión', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 1 }] },
+  { client: 'Red Médica Nacional', solution: 'Health Intelligence', product: 'Monitor de Prescripción Médica', inVertex: true, area: 'Health Intelligence', manager: 'Elena Rojas', leader: 'Andrés Castillo', executive: 'Ana Sofía Torres', clientClass: 'Silver', contractType: 'CONTINUO', commissionType: 'Venta Nueva', closingAmount: 496000, closingCollected: 496000, closingCommission: 412600, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Ana Sofía Torres', role: 'Ejecutiva comercial', share: 0.7 }, { name: 'Luis Ramírez', role: 'Soporte técnico', share: 0.3 }] },
+  { client: 'Constructora Norte', solution: 'Geomarketing', product: 'Estudio de Ubicación de Proyectos', inVertex: false, area: 'Geomarketing', manager: 'Ricardo Peña', leader: 'Daniela Ortiz', executive: 'Luis Ramírez', clientClass: 'Bronze', contractType: 'PUNTUAL', commissionType: 'On Hand', closingAmount: 278000, closingCollected: 278000, closingCommission: 227000, closingStatus: 'Lista para Aprobación', beneficiaries: [{ name: 'Luis Ramírez', role: 'Ejecutivo comercial', share: 1 }] },
+  { client: 'Logística Integral', solution: 'Retail Services', product: 'Auditoría de Punto de Venta', inVertex: true, area: 'Retail Services', manager: 'Gabriel Méndez', leader: 'Sofía Herrera', executive: 'Carlos Mendoza', clientClass: 'No Clasificado', contractType: 'CONTINUO', commissionType: 'Renovación', closingAmount: 200000, closingCollected: 165500, closingCommission: 168000, closingStatus: 'Congelado / Diferido', beneficiaries: [{ name: 'Carlos Mendoza', role: 'Ejecutivo comercial', share: 0.5 }, { name: 'Equipo gerencial', role: 'Gerencial', share: 0.5 }] },
 ]
 
 type MockSale = {
@@ -251,47 +257,90 @@ const buildMasterReport = (filters: ExportFilters): ExportTable => {
   }
 }
 
+const VERTEX_IN = 'Dentro de Vértice'
+const VERTEX_OUT = 'Fuera de Vértice - Ad-Hoc'
+
+const SOLUTION_MONTH_COLUMNS: ExportColumn[] = [
+  { key: 'Anio', header: 'Anio', type: 'integer', width: 8 },
+  { key: 'Trimestre', header: 'Trimestre', type: 'text', width: 10 },
+  { key: 'Mes', header: 'Mes', type: 'integer', width: 6 },
+  { key: 'Area_Gerencia', header: 'Area_Gerencia', type: 'text', width: 20 },
+  { key: 'Vertice_Solucion', header: 'Vertice_Solucion', type: 'text', width: 20 },
+  { key: 'Producto_Concreto', header: 'Producto_Concreto', type: 'text', width: 30 },
+  { key: 'Flag_Vertice', header: 'Flag_Vertice', type: 'text', width: 26 },
+  { key: 'Cantidad_Ventas', header: 'Cantidad_Ventas', type: 'integer', width: 16 },
+  { key: 'Venta_Verificada_USD', header: 'Venta_Verificada_USD', type: 'money', width: 20 },
+  { key: 'Pct_Participacion_Periodo', header: 'Pct_Participacion_Periodo', type: 'percent', width: 24 },
+  { key: 'Cobranza_Efectiva_USD', header: 'Cobranza_Efectiva_USD', type: 'money', width: 21 },
+  { key: 'Comision_Generada_USD', header: 'Comision_Generada_USD', type: 'money', width: 21 },
+  { key: 'Venta_Verificada_BS', header: 'Venta_Verificada_BS', type: 'money', width: 20 },
+]
+
+type SolutionMonthGroup = {
+  year: number
+  month: number
+  area: string
+  solution: string
+  product: string
+  inVertex: boolean
+  saleIds: Set<string>
+  amount: number
+  collected: number
+  commission: number
+}
+
+// Grain: Año × Mes × Área × Vértice × Producto Concreto. USD columns stay in USD; Venta_Verificada_BS uses the cut-off BCV rate.
 const buildSolutionMonthReport = (filters: ExportFilters): ExportTable => {
-  const cur = currencyLabel(filters)
-  const columns: ExportColumn[] = [
-    { key: 'period', header: 'Mes', type: 'text', width: 10 },
-    { key: 'monthName', header: 'Nombre del mes', type: 'text', width: 14 },
-    { key: 'solution', header: 'Producto / Solución', type: 'text', width: 22 },
-    { key: 'sales', header: 'N.º ventas', type: 'integer', width: 11 },
-    { key: 'clients', header: 'N.º clientes', type: 'integer', width: 12 },
-    { key: 'amount', header: `Monto venta (${cur})`, type: 'money', width: 18 },
-    { key: 'commission', header: `Comisión (${cur})`, type: 'money', width: 16 },
-    { key: 'monthShare', header: 'Participación en el mes %', type: 'percent', width: 22 },
-  ]
   const sales = scopedSales(filters)
-  const monthTotals = new Map<number, number>()
-  sales.forEach((sale) => monthTotals.set(sale.month, (monthTotals.get(sale.month) ?? 0) + sale.amount))
-  const groups = new Map<string, { month: number; solution: string; sales: number; clients: Set<string>; amount: number; commission: number }>()
+  const periodTotals = new Map<string, number>()
+  const groups = new Map<string, SolutionMonthGroup>()
   sales.forEach((sale) => {
-    const key = `${sale.month}|${sale.profile.solution}`
-    const group = groups.get(key) ?? { month: sale.month, solution: sale.profile.solution, sales: 0, clients: new Set<string>(), amount: 0, commission: 0 }
-    group.sales += 1
-    group.clients.add(sale.profile.client)
+    const periodKey = `${sale.year}|${sale.month}`
+    periodTotals.set(periodKey, (periodTotals.get(periodKey) ?? 0) + sale.amount)
+    const key = [sale.year, sale.month, sale.profile.area, sale.profile.solution, sale.profile.product].join('|')
+    const group = groups.get(key) ?? { year: sale.year, month: sale.month, area: sale.profile.area, solution: sale.profile.solution, product: sale.profile.product, inVertex: sale.profile.inVertex, saleIds: new Set<string>(), amount: 0, collected: 0, commission: 0 }
+    group.saleIds.add(sale.id)
     group.amount += sale.amount
+    group.collected += sale.collected
     group.commission += sale.commission
     groups.set(key, group)
   })
+
+  // Default order: Anio DESC, Mes DESC, Venta_Verificada_USD DESC.
   const rows: ExportRow[] = Array.from(groups.values())
-    .sort((a, b) => a.month - b.month || a.solution.localeCompare(b.solution, 'es'))
+    .sort((a, b) => b.year - a.year || b.month - a.month || b.amount - a.amount)
     .map((group) => {
-      const monthTotal = monthTotals.get(group.month) ?? 0
+      const periodTotal = periodTotals.get(`${group.year}|${group.month}`) ?? 0
       return {
-        period: `${filters.year}-${pad2(group.month)}`,
-        monthName: MONTH_NAMES[group.month - 1] ?? '',
-        solution: group.solution,
-        sales: group.sales,
-        clients: group.clients.size,
-        amount: toCurrency(group.amount, filters),
-        commission: toCurrency(group.commission, filters),
-        monthShare: monthTotal > 0 ? round2((group.amount / monthTotal) * 10000) / 10000 : 0,
+        Anio: group.year,
+        Trimestre: `Q${Math.ceil(group.month / 3)}`,
+        Mes: group.month,
+        Area_Gerencia: group.area,
+        Vertice_Solucion: group.solution,
+        Producto_Concreto: group.product,
+        Flag_Vertice: group.inVertex ? VERTEX_IN : VERTEX_OUT,
+        Cantidad_Ventas: group.saleIds.size,
+        Venta_Verificada_USD: round2(group.amount),
+        Pct_Participacion_Periodo: periodTotal > 0 ? Math.round((group.amount / periodTotal) * 10000) / 10000 : 0,
+        Cobranza_Efectiva_USD: round2(group.collected),
+        Comision_Generada_USD: round2(group.commission),
+        Venta_Verificada_BS: round2(group.amount * filters.rate),
       }
     })
-  return { sheetName: 'EXP-02 Producto x Mes', columns, rows, scopeNote: `${cumulativeNote(filters)}. Montos por venta, sin desglose por beneficiario.` }
+
+  return {
+    sheetName: 'Resumen_Producto_Mes',
+    columns: SOLUTION_MONTH_COLUMNS,
+    rows,
+    autoWidth: true,
+    printSetup: true,
+    metadataExtra: [
+      ['Tasa BCV del corte', `1 USD = Bs. ${filters.rate.toFixed(2)}`],
+      ['Grano', 'Año × Mes × Área × Vértice × Producto Concreto'],
+      ['Orden', 'Anio DESC, Mes DESC, Venta_Verificada_USD DESC'],
+    ],
+    scopeNote: `${cumulativeNote(filters)}. Montos en USD salvo Venta_Verificada_BS (tasa BCV del corte). Pct_Participacion_Periodo = venta del grupo / venta total del mes.`,
+  }
 }
 
 // Mock quarterly targets per area (USD); actuals come from the same sales used in EXP-01 and EXP-02.
@@ -461,6 +510,10 @@ export const buildXlsx = async (report: ExportReportDefinition, table: ExportTab
     headerRow.alignment = { vertical: 'middle' }
     headerRow.height = 20
     sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: Math.max(1, dataSheet.columns.length) } }
+    if (dataSheet.printSetup) {
+      sheet.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '1:1', horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } }
+      sheet.headerFooter = { oddHeader: `&L&B${report.code} · ${report.title}&R${formatPeriodLabel(context.filters)}`, oddFooter: `&L${context.user} · ${formatIsoDateTime(context.generatedAt)}&RPágina &P de &N` }
+    }
   })
 
   const metadata = workbook.addWorksheet('Metadatos_Corte')
@@ -472,6 +525,7 @@ export const buildXlsx = async (report: ExportReportDefinition, table: ExportTab
     ...describeFilters(context.filters),
     ['Alcance', table.scopeNote],
     ...(table.recordCounts ?? [['Registros exportados', String(table.rows.length)]]),
+    ...(table.metadataExtra ?? []),
     ['Estado del reporte', report.postMvp ? 'Post-MVP / opcional al cierre' : 'MVP'],
   ]
   metadataRows.forEach(([field, value]) => metadata.addRow({ field, value }))
