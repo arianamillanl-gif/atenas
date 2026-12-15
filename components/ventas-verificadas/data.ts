@@ -104,3 +104,10 @@ export const paymentNetAmounts = (base: number, terms: PaymentTerms) => {
   }
   return amounts
 }
+
+export type PaymentModality = 'Continua' | 'Puntual'
+
+/** Continua when the service is billed in 2 or more payments, Puntual when it is billed in exactly one. */
+export const serviceModality = (terms: PaymentTerms): PaymentModality => (paymentCount(terms) >= 2 ? 'Continua' : 'Puntual')
+
+export const pagosLabel = (n: number) => `${n} ${n === 1 ? 'pago' : 'pagos'}`

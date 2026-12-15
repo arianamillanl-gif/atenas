@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, Lock, Plus, Trash2 } from 'lucide-react'
-import { PROVIDERS, SERVICE_CATALOG, defaultTerms, emptyLine, equalSplit, fmtUsd, parseAmount, paymentCount, paymentDueDates, paymentNetAmounts, roundCents, sharesTotal, type PaymentTerms, type ServiceLine } from './data'
+import { PROVIDERS, SERVICE_CATALOG, defaultTerms, emptyLine, equalSplit, fmtUsd, pagosLabel, parseAmount, paymentCount, serviceModality, paymentDueDates, paymentNetAmounts, roundCents, sharesTotal, type PaymentTerms, type ServiceLine } from './data'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Collapse, FieldLabel, NativeSelect, SearchableSelect, SectionCard, Segmented, Toggle, controlClass } from './fields'
 
@@ -146,6 +146,13 @@ function ServiceRow({ index, line, onChange, onRemove, canRemove }: { index: num
     <article id={`${line.id}-card`} className="scroll-mt-20 rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:border-slate-300/80">
       <header className="flex min-w-0 items-center gap-3 border-b border-slate-100 px-5 py-3">
         <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{service?.name ?? 'Nuevo servicio'}</h3>
+        {!isAbonado && (
+          <span className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">
+            <span className="font-semibold text-[#1E2B58] tabular-nums">{serviceModality(line.pago)} · {pagosLabel(paymentCount(line.pago))}</span>
+            {line.operacion && <><span aria-hidden="true" className="text-slate-300">|</span>{line.operacion}</>}
+          </span>
+        )}
+        {isAbonado && line.operacion && <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">{line.operacion}</span>}
         {isAbonado && <span className="hidden shrink-0 items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-700 sm:inline-flex"><Lock size={10} />Abonado $0</span>}
         <span className="shrink-0 text-sm font-bold text-slate-900 tabular-nums">{fmtUsd(parseAmount(line.monto))}</span>
         <button type="button" onClick={onRemove} disabled={!canRemove} aria-label={`Eliminar servicio ${index + 1}`} className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:pointer-events-none disabled:opacity-30"><Trash2 size={15} /></button>

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft, CheckCircle2, ChevronRight, Clock3, FileSearch, History, Repeat, Save, Send, Tag, X } from 'lucide-react'
 import { Sidebar, Topbar } from '../personas/Shell'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { INITIAL_LINES, SERVICE_CATALOG, fmt, parseAmount, paymentCount, sharesTotal, type ServiceLine } from './data'
+import { INITIAL_LINES, SERVICE_CATALOG, fmt, pagosLabel, parseAmount, paymentCount, serviceModality, sharesTotal, type ServiceLine } from './data'
 import type { ListSale } from './list-data'
 import CabeceraAcuerdo, { type HeaderState } from './CabeceraAcuerdo'
 import SoporteEvidencia, { missingSupport, type SupportState } from './SoporteEvidencia'
@@ -51,11 +51,16 @@ export default function DetalleVentaModule({ sale }: { sale: ListSale }) {
 
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(''), 2800) }
 
-  const saleTypes = Array.from(new Set(lines.filter((l) => l.valor === 'Vendido' && l.operacion).map((l) => l.operacion)))
-  const saleType = saleTypes.length === 0 ? 'Sin definir' : saleTypes.length === 1 ? saleTypes[0] : 'Mixta'
-  // A sale is Continua when it has 2 or more consolidated payments, Puntual when it has exactly one.
+  const configuredLines = lines.filter((l) => l.valor === 'Vendido' && l.serviceId)
+  const saleTypes = Array.from(new Set(configuredLines.map((l) => l.operacion).filter(Boolean)))
+  const saleType = saleTypes.length ? saleTypes.join(', ') : 'Sin definir'
+  const modalities = new Set(configuredLines.map((l) => serviceModality(l.pago)))
   const paymentsTotal = buildSchedule(lines).length
-  const continuity = paymentsTotal >= 2 ? 'Continua' : paymentsTotal === 1 ? 'Puntual' : 'Sin pagos'
+  const continuity = modalities.size === 0
+    ? 'Sin pagos configurados'
+    : modalities.size === 2
+      ? `Mixta (Continua y Puntual · ${pagosLabel(paymentsTotal)})`
+      : `${modalities.has('Continua') ? 'Continua' : 'Puntual'} (${pagosLabel(paymentsTotal)})`
 
   const verticeCount = new Set(lines.map((l) => SERVICE_CATALOG.find((s) => s.id === l.serviceId)?.vertice).filter(Boolean)).size
 
@@ -81,8 +86,8 @@ export default function DetalleVentaModule({ sale }: { sale: ListSale }) {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <span title={saleType === 'Mixta' ? `Incluye ${saleTypes.join(' y ')}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600"><Tag size={13} aria-hidden="true" /><span className="text-slate-400">Tipo de venta:</span><span className="font-semibold text-slate-800">{saleType}</span></span>
-                <span title="Continua: 2 o más pagos · Puntual: 1 pago" className="inline-flex items-center gap-1.5 rounded-full border border-[#1E2B58]/20 bg-[#1E2B58]/[0.06] px-3 py-1 text-xs font-semibold text-[#1E2B58]"><Repeat size={13} aria-hidden="true" />{continuity}<span className="font-medium text-[#1E2B58]/70 tabular-nums">· {paymentsTotal} {paymentsTotal === 1 ? 'pago' : 'pagos'}</span></span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600"><Tag size={13} aria-hidden="true" /><span className="text-slate-400">Tipo de venta:</span><span className="font-semibold text-slate-800">{saleType}</span></span>
+                <span title="Por servicio: Continua con 2 o más pagos, Puntual con 1 pago. N = vencimientos consolidados de la venta." className="inline-flex items-center gap-1.5 rounded-full border border-[#1E2B58]/20 bg-[#1E2B58]/[0.06] px-3 py-1 text-xs font-semibold text-[#1E2B58]"><Repeat size={13} aria-hidden="true" /><span className="tabular-nums">{continuity}</span></span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"><CheckCircle2 size={13} />Verificado</span>
                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${status === 'En aprobación' ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}><Clock3 size={13} />{status}</span>
               </div>
