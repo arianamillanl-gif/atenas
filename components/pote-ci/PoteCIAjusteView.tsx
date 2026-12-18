@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Lock, RotateCcw, Save, Send } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, History, Lock, RotateCcw, Save, Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import HistorialPoteCI from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
 
 type EstadoPote = 'BORRADOR' | 'PUBLICADO'
@@ -63,6 +64,7 @@ export default function PoteCIAjusteView({
   const [filas, setFilas] = useState<EjecutivoCI[]>(EJECUTIVOS_MOCK)
   const [observaciones, setObservaciones] = useState('')
   const [mostrarRestablecer, setMostrarRestablecer] = useState(false)
+  const [mostrarHistorial, setMostrarHistorial] = useState(false)
   const [motivoRestablecer, setMotivoRestablecer] = useState('')
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
@@ -139,7 +141,11 @@ export default function PoteCIAjusteView({
           <span className="inline-flex items-center rounded-full border border-[#1E2B58]/20 bg-[#1E2B58]/[0.06] px-3 py-1 text-xs font-semibold text-[#1E2B58]">
             <span className="tabular-nums">v{versionActual}</span>&nbsp;· {estadoActual}
           </span>
+          <button type="button" onClick={() => setMostrarHistorial(true)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200/80 bg-white px-3.5 text-xs font-semibold text-[#1E2B58] shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58]/30">
+            <History size={14} aria-hidden="true" />Historial
+          </button>
         </div>
+        <HistorialPoteCI open={mostrarHistorial} onOpenChange={setMostrarHistorial} periodo={periodo} />
       </div>
 
       {headerSlot}
