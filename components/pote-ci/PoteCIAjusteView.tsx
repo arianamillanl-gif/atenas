@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, Eye, History, Lock, Pencil, PiggyBank, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, History, Pencil, PiggyBank, RotateCcw, Save, Send, ShieldAlert, X } from 'lucide-react'
 import PoteKpiCard from './PoteKpiCard'
 import PonderacionTable, { CuadrePill } from './PonderacionTable'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -69,7 +69,7 @@ export default function PoteCIAjusteView({
   const [mostrarRestablecer, setMostrarRestablecer] = useState(false)
   const [mostrarHistorial, setMostrarHistorial] = useState(false)
   const [motivoRestablecer, setMotivoRestablecer] = useState('')
-  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'warning' | 'error'; text: string } | null>(null)
   const [, setHistorialRevision] = useState(0)
 
   const poteTotalUsd = Math.round(baseCobradaUsd * POTE_RATE * 100) / 100
@@ -83,6 +83,22 @@ export default function PoteCIAjusteView({
   const esSoloLectura = rolEfectivo !== 'EDITOR' || estadoPeriodo === 'CERRADO'
   const motivoValido = observaciones.trim().length >= MIN_MOTIVO
   const motivoRestablecerValido = motivoRestablecer.trim().length >= MIN_MOTIVO
+
+  useEffect(() => {
+    if (!feedback) return
+    const timeout = window.setTimeout(() => setFeedback(null), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [feedback])
+
+  useEffect(() => {
+    if (estadoPeriodo === 'CERRADO') {
+      setFeedback({ tone: 'warning', text: 'Período cerrado (409) · No se pueden guardar ni publicar ajustes.' })
+    } else if (rolEfectivo === 'LECTURA') {
+      setFeedback({ tone: 'warning', text: 'Solo lectura · Puedes consultar el ajuste, pero no guardarlo ni publicarlo.' })
+    } else {
+      setFeedback(null)
+    }
+  }, [estadoPeriodo, rolEfectivo])
 
   const handlePorcentaje = (persona_fk: string, raw: string) => {
     const limpio = raw.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1')
@@ -106,11 +122,11 @@ export default function PoteCIAjusteView({
 
   const handleGuardar = (estadoDestino: EstadoPote) => {
     if (estadoPeriodo === 'CERRADO') {
-      setFeedback({ tone: 'error', text: 'HTTP 409 · ERR_POTE_CI_PERIOD_LOCKED · El período está cerrado; no se guardaron cambios.' })
+      setFeedback({ tone: 'warning', text: 'Período cerrado (409) · No se guardaron cambios.' })
       return
     }
     if (rolEfectivo === 'LECTURA') {
-      setFeedback({ tone: 'error', text: 'Modo lectura · No tienes permiso para guardar ni publicar ajustes.' })
+      setFeedback({ tone: 'warning', text: 'Solo lectura · No tienes permiso para guardar ni publicar ajustes.' })
       return
     }
     if (!periodoValido(periodo)) {
@@ -122,7 +138,7 @@ export default function PoteCIAjusteView({
       return
     }
     if (estadoDestino === 'PUBLICADO' && !sumaExacta100) {
-      setFeedback({ tone: 'error', text: `Para publicar, la suma debe ser 100.00% (diferencia: ${(deltaCentesimas / 100).toFixed(2)}%).` })
+      setFeedback({ tone: 'warning', text: `Para publicar, la suma debe ser 100.00% (diferencia: ${(deltaCentesimas / 100).toFixed(2)}%).` })
       return
     }
 
@@ -148,7 +164,7 @@ export default function PoteCIAjusteView({
       delta: (deltaCentesimas / 100).toFixed(2),
     })
     setFeedback({
-      tone: 'ok',
+      tone: 'success',
       text: estadoDestino === 'PUBLICADO'
         ? 'Ajuste publicado · Versión activa actualizada'
         : 'Borrador guardado',
@@ -162,7 +178,7 @@ export default function PoteCIAjusteView({
     setFilas((prev) => prev.map((fila, index) => ({ ...fila, porcentaje_manual: ((base + (index < restante ? 1 : 0)) / 100).toFixed(2) })))
     setMostrarRestablecer(false)
     setMotivoRestablecer('')
-    setFeedback({ tone: 'ok', text: 'Reparto equitativo restablecido en 100.00% exactos.' })
+    setFeedback({ tone: 'success', text: 'Reparto equitativo restablecido en 100.00% exactos.' })
   }
 
   if (rolEfectivo === 'BLOQUEADO') {
@@ -205,17 +221,31 @@ export default function PoteCIAjusteView({
 
       {headerSlot}
 
-      {estadoPeriodo === 'CERRADO' && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-800">
-          <Lock size={15} className="shrink-0" aria-hidden="true" />
-          <span>Período cerrado/aprobado: vista en solo lectura. El backend rechazará ediciones con <code className="font-mono text-xs">HTTP 409 · ERR_POTE_CI_PERIOD_LOCKED</code>.</span>
-        </p>
-      )}
-      {rolEfectivo === 'LECTURA' && estadoPeriodo === 'ABIERTO' && (
-        <p role="status" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-medium text-slate-700">
-          <Eye size={15} className="shrink-0" aria-hidden="true" />
-          <span>Modo solo lectura para tu perfil (PF-01..09). Puedes consultar el historial; la autorización definitiva se valida en el servidor.</span>
-        </p>
+      {feedback && (
+        <div
+          role={feedback.tone === 'error' ? 'alert' : 'status'}
+          aria-live={feedback.tone === 'error' ? 'assertive' : 'polite'}
+          className={`fixed right-5 top-20 z-50 flex w-[min(28rem,calc(100vw-2.5rem))] items-start gap-3 rounded-xl border border-l-4 p-4 shadow-lg shadow-slate-900/10 ${
+            feedback.tone === 'success'
+              ? 'border-[#BBF7D0] border-l-green-600 bg-[#F0FDF4]'
+              : feedback.tone === 'warning'
+                ? 'border-amber-200 border-l-amber-500 bg-amber-50'
+                : 'border-rose-200 border-l-rose-600 bg-rose-50'
+          }`}
+        >
+          <span className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full ${feedback.tone === 'success' ? 'bg-green-100 text-green-700' : feedback.tone === 'warning' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}`}>
+            {feedback.tone === 'success' ? <CheckCircle2 className="size-5" aria-hidden="true" /> : <AlertTriangle className="size-5" aria-hidden="true" />}
+          </span>
+          <p className="flex-1 pt-1 text-sm font-semibold leading-relaxed text-slate-800">{feedback.text}</p>
+          <button
+            type="button"
+            aria-label="Cerrar notificación"
+            onClick={() => setFeedback(null)}
+            className="ml-1 rounded-lg p-1 text-slate-500 transition hover:bg-black/5 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/40"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -338,12 +368,6 @@ export default function PoteCIAjusteView({
             <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
               <AlertTriangle size={14} aria-hidden="true" />
               <span>Falta cuadrar la ponderación en 100.00% para poder publicar.</span>
-            </p>
-          )}
-          {feedback && (
-            <p role="status" className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium ${feedback.tone === 'ok' ? 'border-[#1E2B58]/15 bg-[#1E2B58]/[0.04] text-[#1E2B58]' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
-              {feedback.tone === 'ok' ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />}
-              <span className="break-all">{feedback.text}</span>
             </p>
           )}
         </div>
