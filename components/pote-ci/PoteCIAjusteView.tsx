@@ -248,8 +248,17 @@ export default function PoteCIAjusteView({
         />
       </SectionCard>
 
-      <SectionCard title="Observaciones / Justificación" description={`Obligatoria para guardar o publicar (mínimo ${MIN_MOTIVO} caracteres).`}>
-        <div className="flex flex-col gap-2">
+      <SectionCard
+        title="Observaciones / Justificación"
+        description={`Obligatoria para guardar o publicar (mínimo ${MIN_MOTIVO} caracteres).`}
+        action={
+          <span className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-[11px] font-semibold ${motivoValido ? 'border-emerald-200! bg-emerald-50 text-emerald-700' : 'border-amber-200! bg-amber-50 text-amber-700'}`}>
+            {motivoValido ? <CheckCircle2 size={12} aria-hidden="true" /> : <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-500" />}
+            {motivoValido ? 'Listo' : <>Obligatorio · Mín. <span className="tabular-nums">{MIN_MOTIVO}</span> car.</>}
+          </span>
+        }
+      >
+        <div className="flex flex-col gap-3">
           <label htmlFor="pote-observaciones" className="sr-only">Observaciones o justificación del ajuste</label>
           <textarea
             id="pote-observaciones"
@@ -257,10 +266,21 @@ export default function PoteCIAjusteView({
             disabled={esSoloLectura}
             value={observaciones}
             onChange={(e) => setObservaciones(e.target.value)}
+            aria-describedby="pote-observaciones-contador"
+            aria-invalid={observaciones.length > 0 && !motivoValido}
             placeholder="Ej. Ajuste aprobado por Coordinación CI según participación en estudios Q1."
-            className="w-full resize-y rounded-xl border border-slate-200/80 bg-white p-3.5 text-[13px] leading-relaxed text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#1E2B58] focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:bg-slate-50"
+            className="min-h-24 w-full resize-y rounded-xl border border-slate-200! bg-white px-4 py-3 text-[13px] leading-relaxed text-slate-700 outline-none transition placeholder:text-slate-400 hover:border-slate-300! focus:border-[#1E2B58]! focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:resize-none disabled:border-slate-100! disabled:bg-slate-50 disabled:text-slate-400 disabled:placeholder:text-slate-300"
           />
-          <p className={`text-right text-[11px] tabular-nums ${motivoValido ? 'text-emerald-600' : 'text-slate-400'}`}>{observaciones.trim().length}/{MIN_MOTIVO} caracteres mínimos</p>
+          <div className="flex items-center justify-between gap-4 border-t border-slate-100! pt-3 text-[11px]">
+            <span className="flex min-w-0 items-center gap-1.5 text-slate-400">
+              <History size={12} aria-hidden="true" className="shrink-0" />
+              <span className="truncate">Queda asentado en el historial de auditoría del período</span>
+            </span>
+            <span id="pote-observaciones-contador" aria-live="polite" className={`flex shrink-0 items-center gap-1 font-medium tabular-nums ${motivoValido ? 'text-emerald-600' : 'text-slate-400'}`}>
+              {motivoValido && <CheckCircle2 size={12} aria-hidden="true" />}
+              {observaciones.trim().length}/{MIN_MOTIVO} caracteres mínimos
+            </span>
+          </div>
           {feedback && (
             <p role="status" className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium ${feedback.tone === 'ok' ? 'border-[#1E2B58]/15 bg-[#1E2B58]/[0.04] text-[#1E2B58]' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
               {feedback.tone === 'ok' ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />}
