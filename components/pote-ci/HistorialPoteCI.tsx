@@ -81,9 +81,8 @@ export default function HistorialPoteCI({ open, onOpenChange, periodo }: { open:
           )}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-slate-100 px-6 py-4">
-          <p className="text-[11px] leading-relaxed text-slate-400 text-pretty">Datos de ejemplo. En DEV, el orden, la versión activa y el período se hidratarán desde <code className="font-mono text-slate-500">GET {HISTORIAL_ENDPOINT}?periodo=YYYYMM</code>.</p>
-          <DialogClose className="h-10 w-full rounded-full border border-slate-200/80 bg-white text-[13px] font-semibold text-[#1E2B58] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58]/30">Cerrar</DialogClose>
+        <div className="border-t border-slate-100 px-6 py-4">
+          <DialogClose className="h-10 w-full rounded-full bg-[#1E2B58] text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58] focus-visible:ring-offset-2">Cerrar</DialogClose>
         </div>
       </DialogContent>
     </Dialog>
