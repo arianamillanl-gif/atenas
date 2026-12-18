@@ -3,7 +3,7 @@
 import { History, X } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-type VersionPoteCI = {
+export type VersionPoteCI = {
   numero_version: number
   estado: 'BORRADOR' | 'PUBLICADO'
   activo: boolean
@@ -12,10 +12,17 @@ type VersionPoteCI = {
   observaciones: string
 }
 
+export const HISTORIAL_ENDPOINT = '/api/v1/operations/pote-ci/ponderacion/historial'
+
 const periodoValido = (value: string) => /^\d{4}(0[1-9]|1[0-2])$/.test(value)
 
-// Mock hasta conectar GET /api/v1/operations/pote-ci/ponderacion/historial?periodo=YYYYMM
-function historialMock(periodo: string): VersionPoteCI[] {
+/**
+ * MOCK. En DEV, el orden (numero_version desc), el flag `activo` y el período (YYYYMM)
+ * se hidratarán desde GET /api/v1/operations/pote-ci/ponderacion/historial?periodo=YYYYMM.
+ * Un período sin historial devuelve [] (la cabecera conserva v1 · EQUITATIVO_AUTO).
+ */
+export function getHistorialPoteCI(periodo: string): VersionPoteCI[] {
+  if (!periodoValido(periodo)) return []
   const [yyyy, mm] = [periodo.slice(0, 4), periodo.slice(4, 6)]
   const fecha = (dd: string, hora: string) => `${dd}/${mm}/${yyyy} ${hora}`
   return [
@@ -27,7 +34,7 @@ function historialMock(periodo: string): VersionPoteCI[] {
 }
 
 export default function HistorialPoteCI({ open, onOpenChange, periodo }: { open: boolean; onOpenChange: (open: boolean) => void; periodo: string }) {
-  const versiones = periodoValido(periodo) ? historialMock(periodo) : []
+  const versiones = getHistorialPoteCI(periodo)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -62,11 +69,11 @@ export default function HistorialPoteCI({ open, onOpenChange, periodo }: { open:
                     {v.activo && <span className="inline-flex rounded-full bg-[#1E2B58] px-2 py-0.5 text-[10px] font-semibold text-white">Activa</span>}
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                    <div><dt className="text-slate-400">creado_el</dt><dd className="font-medium text-slate-700 tabular-nums">{v.creado_el}</dd></div>
-                    <div><dt className="text-slate-400">usuario</dt><dd className="font-medium text-slate-700">{v.usuario}</dd></div>
-                    <div><dt className="text-slate-400">activo</dt><dd className="font-medium text-slate-700">{v.activo ? 'Sí' : 'No'}</dd></div>
-                    <div><dt className="text-slate-400">numero_version</dt><dd className="font-medium text-slate-700 tabular-nums">{v.numero_version}</dd></div>
-                    <div className="col-span-2"><dt className="text-slate-400">observaciones</dt><dd className="leading-relaxed text-slate-700 text-pretty">{v.observaciones}</dd></div>
+                    <div><dt className="text-slate-400">Fecha de creación</dt><dd className="font-medium text-slate-700 tabular-nums">{v.creado_el}</dd></div>
+                    <div><dt className="text-slate-400">Usuario</dt><dd className="font-medium text-slate-700">{v.usuario}</dd></div>
+                    <div><dt className="text-slate-400">Vigencia</dt><dd className="font-medium text-slate-700">{v.activo ? 'Vigente' : 'No vigente'}</dd></div>
+                    <div><dt className="text-slate-400">Versión</dt><dd className="font-medium text-slate-700 tabular-nums">v{v.numero_version}</dd></div>
+                    <div className="col-span-2"><dt className="text-slate-400">Motivo / Observaciones</dt><dd className="leading-relaxed text-slate-700 text-pretty">{v.observaciones}</dd></div>
                   </dl>
                 </li>
               ))}
@@ -74,7 +81,8 @@ export default function HistorialPoteCI({ open, onOpenChange, periodo }: { open:
           )}
         </div>
 
-        <div className="border-t border-slate-100 px-6 py-4">
+        <div className="flex flex-col gap-3 border-t border-slate-100 px-6 py-4">
+          <p className="text-[11px] leading-relaxed text-slate-400 text-pretty">Datos de ejemplo. En DEV, el orden, la versión activa y el período se hidratarán desde <code className="font-mono text-slate-500">GET {HISTORIAL_ENDPOINT}?periodo=YYYYMM</code>.</p>
           <DialogClose className="h-10 w-full rounded-full border border-slate-200/80 bg-white text-[13px] font-semibold text-[#1E2B58] transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58]/30">Cerrar</DialogClose>
         </div>
       </DialogContent>

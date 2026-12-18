@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, History, Lock, RotateCcw, Save, Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import HistorialPoteCI from './HistorialPoteCI'
+import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
 
 type EstadoPote = 'BORRADOR' | 'PUBLICADO'
@@ -75,6 +75,7 @@ export default function PoteCIAjusteView({
   const montos = filas.map((f) => Math.round(poteTotalUsd * parsePct(f.porcentaje_manual)) / 100)
   const montoTotal = montos.reduce((acc, m) => acc + m, 0)
 
+  const versionVigente = getHistorialPoteCI(periodo).find((v) => v.activo)
   const esSoloLectura = rolEfectivo !== 'EDITOR' || estadoPeriodo === 'CERRADO'
   const motivoValido = observaciones.trim().length >= MIN_MOTIVO
   const motivoRestablecerValido = motivoRestablecer.trim().length >= MIN_MOTIVO
@@ -139,7 +140,7 @@ export default function PoteCIAjusteView({
             Período <span className="ml-1 tabular-nums">{periodo}</span>&nbsp;· {estadoPeriodo}
           </span>
           <span className="inline-flex items-center rounded-full border border-[#1E2B58]/20 bg-[#1E2B58]/[0.06] px-3 py-1 text-xs font-semibold text-[#1E2B58]">
-            <span className="tabular-nums">v{versionActual}</span>&nbsp;· {estadoActual}
+            <span className="tabular-nums">v{versionVigente?.numero_version ?? versionActual}</span>&nbsp;· {versionVigente?.estado ?? estadoActual}
           </span>
         </div>
         <HistorialPoteCI open={mostrarHistorial} onOpenChange={setMostrarHistorial} periodo={periodo} />
