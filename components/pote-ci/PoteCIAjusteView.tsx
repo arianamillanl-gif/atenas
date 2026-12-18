@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, History, Lock, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, Eye, History, Lock, PiggyBank, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
+import PoteKpiCard from './PoteKpiCard'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
@@ -170,8 +171,14 @@ export default function PoteCIAjusteView({
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <label htmlFor="pote-periodo" className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Período (YYYYMM)</label>
+        <PoteKpiCard
+          icon={CalendarDays}
+          tint="slate"
+          label="Período (YYYYMM)"
+          labelFor="pote-periodo"
+          footerLeft="Período contable"
+          footerRight={<span className={estadoPeriodo === 'CERRADO' ? 'text-amber-600' : 'text-emerald-600'}>{estadoPeriodo}</span>}
+        >
           <input
             id="pote-periodo"
             inputMode="numeric"
@@ -180,24 +187,34 @@ export default function PoteCIAjusteView({
             value={periodo}
             aria-invalid={!periodoValido(periodo)}
             onChange={(e) => setPeriodo(e.target.value.replace(/\D/g, ''))}
-            className={`mt-2 h-10 w-full rounded-xl border bg-white px-3.5 text-[13px] font-semibold text-slate-800 tabular-nums outline-none transition focus:border-[#1E2B58] focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${periodoValido(periodo) ? 'border-slate-200/80' : 'border-rose-300'}`}
+            className={`-mx-2 h-9 w-[calc(100%+1rem)] rounded-lg border bg-transparent px-2 text-2xl! leading-none! font-bold! tracking-tight text-slate-900 tabular-nums outline-none transition hover:border-slate-200! focus:border-[#1E2B58]! focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:text-slate-500 disabled:hover:border-transparent! ${periodoValido(periodo) ? 'border-transparent!' : 'border-rose-300! text-rose-700'}`}
           />
-        </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Base cobrada CI (USD)</p>
-          <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">{fmtUsd(baseCobradaUsd)}</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Pote CI estimado (1.5%)</p>
-          <p className="mt-2 text-xl font-bold text-[#1E2B58] tabular-nums">{fmtUsd(poteTotalUsd)}</p>
-        </div>
-        <div className={`rounded-2xl border p-4 shadow-sm ${sumaExacta100 ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'}`} aria-live="polite">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Suma ponderación</p>
-          <p className={`mt-2 flex items-baseline gap-2 text-xl font-bold tabular-nums ${sumaExacta100 ? 'text-emerald-700' : 'text-rose-700'}`}>
+        </PoteKpiCard>
+        <PoteKpiCard icon={CircleDollarSign} tint="indigo" label="Base cobrada CI (USD)" footerLeft="Base liquidada" footerRight={<span className="text-indigo-600">CI (1.5%)</span>}>
+          <strong className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">{fmtUsd(baseCobradaUsd)}</strong>
+        </PoteKpiCard>
+        <PoteKpiCard
+          icon={PiggyBank}
+          tint="amber"
+          label="Pote CI estimado (1.5%)"
+          footerLeft="Reparto objetivo"
+          footerRight={<span className="text-[#1E2B58] tabular-nums">v{versionVigente?.numero_version ?? versionActual} · {versionVigente?.estado ?? estadoActual}</span>}
+        >
+          <strong className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">{fmtUsd(poteTotalUsd)}</strong>
+        </PoteKpiCard>
+        <PoteKpiCard
+          icon={sumaExacta100 ? CheckCircle2 : AlertTriangle}
+          tint={sumaExacta100 ? 'emerald' : 'rose'}
+          label="Suma ponderación"
+          live
+          footerLeft={<span className="tabular-nums">{filas.length} ejecutivos</span>}
+          footerRight={<span className={`tabular-nums ${sumaExacta100 ? 'text-emerald-600' : 'text-rose-600'}`}>Delta {(deltaCentesimas / 100).toFixed(2)}%</span>}
+        >
+          <strong className={`flex items-baseline gap-2 text-2xl font-bold tracking-tight tabular-nums ${sumaExacta100 ? 'text-emerald-600' : 'text-rose-600'}`}>
             {(sumaCentesimas / 100).toFixed(2)}%
-            <span className="text-xs font-medium">Delta {(deltaCentesimas / 100).toFixed(2)}%</span>
-          </p>
-        </div>
+            {!sumaExacta100 && <span className="text-xs font-semibold">{deltaCentesimas > 0 ? 'Falta asignar' : 'Excede 100%'}</span>}
+          </strong>
+        </PoteKpiCard>
       </div>
 
       <SectionCard title="Ponderación por ejecutivo CI" description="Ajusta el % manual de cada ejecutivo. El monto estimado se calcula sobre el Pote CI del período.">
