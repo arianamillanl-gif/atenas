@@ -9,13 +9,6 @@ const TD = 'px-4! py-3! text-[13px]!'
 const PCT_BOX = 'relative ml-auto w-28'
 const PCT_TEXT_PAD = 'pr-8'
 
-const AVATAR_TINTS = ['bg-indigo-50 text-indigo-700', 'bg-sky-50 text-sky-700', 'bg-amber-50 text-amber-700', 'bg-emerald-50 text-emerald-700']
-
-const iniciales = (nombre: string) => {
-  const partes = nombre.trim().split(/\s+/)
-  return ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase()
-}
-
 const fmtPct = (centesimas: number) => `${(centesimas / 100).toFixed(2)}%`
 const fmtDelta = (centesimas: number) => `${centesimas > 0 ? '+' : centesimas < 0 ? '−' : ''}${(Math.abs(centesimas) / 100).toFixed(2)}%`
 
@@ -91,13 +84,10 @@ export default function PonderacionTable({
         <tbody>
           {filas.map((f, i) => (
             <tr key={f.persona_fk} className="transition-colors hover:bg-slate-50/60">
-              <td className={TD}>
-                <div className="flex min-w-0 items-center gap-3">
-                  <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold ${AVATAR_TINTS[i % AVATAR_TINTS.length]}`}>{iniciales(f.nombre)}</span>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-800">{f.nombre}</p>
-                    <p className="truncate text-xs text-slate-500">{f.rol}</p>
-                  </div>
+              <td className={`${TD} text-left!`}>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-slate-800">{f.nombre}</p>
+                  <p className="truncate text-xs text-slate-500">{f.rol}</p>
                 </div>
               </td>
               <td className={`${TD} text-right! text-slate-600! tabular-nums`}>{f.porcentaje_equitativo.toFixed(2)}%</td>
