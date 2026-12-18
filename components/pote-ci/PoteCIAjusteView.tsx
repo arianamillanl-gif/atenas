@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, History, Lock, RotateCcw, Save, Send } from 'lucide-react'
+import Link from 'next/link'
+import { AlertTriangle, ArrowLeft, CheckCircle2, Eye, History, Lock, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
@@ -119,9 +120,16 @@ export default function PoteCIAjusteView({
     return (
       <div className="flex flex-col gap-6">
         {headerSlot}
-        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-600 shadow-sm">
-          <Lock size={18} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
-          <p>No tienes permisos para acceder a <strong className="font-semibold text-slate-800">/configuracion/pote-ci-ajuste</strong> (HTTP 403 en backend).</p>
+        <div role="alert" className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-sm">
+          <span className="flex size-12 items-center justify-center rounded-full bg-rose-50 text-rose-600"><ShieldAlert size={22} aria-hidden="true" /></span>
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-lg font-semibold text-slate-900">Acceso denegado</h1>
+            <p className="max-w-md text-[13px] leading-relaxed text-slate-500 text-pretty">No tienes permisos para acceder a la Edición Manual del Pote CI. Si necesitas acceso, solicítalo a Coordinación CI.</p>
+            <code className="font-mono text-[11px] text-slate-400">HTTP 403 · ERR_FORBIDDEN_POTE_CI</code>
+          </div>
+          <Link href="/ventas-verificadas" className="inline-flex h-10 items-center gap-2 rounded-full bg-[#1E2B58] px-5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58] focus-visible:ring-offset-2">
+            <ArrowLeft size={15} aria-hidden="true" />Volver a Ventas verificadas
+          </Link>
         </div>
       </div>
     )
@@ -150,12 +158,14 @@ export default function PoteCIAjusteView({
 
       {estadoPeriodo === 'CERRADO' && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-800">
-          <Lock size={15} aria-hidden="true" />Período cerrado/aprobado: vista en solo lectura (el backend rechazará ediciones con HTTP 409).
+          <Lock size={15} className="shrink-0" aria-hidden="true" />
+          <span>Período cerrado/aprobado: vista en solo lectura. El backend rechazará ediciones con <code className="font-mono text-xs">HTTP 409 · ERR_POTE_CI_PERIOD_LOCKED</code>.</span>
         </p>
       )}
       {rolEfectivo === 'LECTURA' && estadoPeriodo === 'ABIERTO' && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-medium text-slate-700">
-          <Lock size={15} aria-hidden="true" />Modo solo lectura para tu perfil. La autorización definitiva se valida en el servidor.
+          <Eye size={15} className="shrink-0" aria-hidden="true" />
+          <span>Modo solo lectura para tu perfil (PF-01..09). Puedes consultar el historial; la autorización definitiva se valida en el servidor.</span>
         </p>
       )}
 

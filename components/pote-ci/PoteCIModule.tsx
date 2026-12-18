@@ -5,9 +5,11 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { Sidebar, Topbar } from '../personas/Shell'
 import PoteCIAjusteView from './PoteCIAjusteView'
+import SimulacionEstadoBar, { ESCENARIOS, type EscenarioPoteCI } from './SimulacionEstadoBar'
 
 export default function PoteCIModule() {
   const [collapsed, setCollapsed] = useState(false)
+  const [escenario, setEscenario] = useState<EscenarioPoteCI>('EDITOR')
 
   return (
     <main className="app-shell">
@@ -20,7 +22,8 @@ export default function PoteCIModule() {
             <Link href="/ventas-verificadas" className="rounded transition hover:text-[#1E2B58] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58]/30">Ventas verificadas</Link><ChevronRight size={12} aria-hidden="true" />
             <span aria-current="page" className="font-semibold text-slate-700">Ajuste Pote CI</span>
           </nav>
-          <PoteCIAjusteView />
+          <SimulacionEstadoBar value={escenario} onChange={setEscenario} />
+          <PoteCIAjusteView rolEfectivo={ESCENARIOS[escenario].rolEfectivo} estadoPeriodo={ESCENARIOS[escenario].estadoPeriodo} />
         </div>
       </section>
     </main>
