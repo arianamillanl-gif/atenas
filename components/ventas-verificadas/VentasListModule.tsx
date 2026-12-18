@@ -5,6 +5,7 @@ import { ChevronRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Sidebar, Topbar } from '../personas/Shell'
 import { LIST_SALES, type ListSale } from './list-data'
 import KpiGrid from './list/KpiGrid'
+import VentasTabs from './VentasTabs'
 import FiltrosAvanzados, { EMPTY_FILTERS, type Filters } from './list/FiltrosAvanzados'
 import ResultadosTable, { type TabKey } from './list/ResultadosTable'
 
@@ -67,6 +68,7 @@ export default function VentasListModule() {
                 <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />{refreshing ? 'Actualizando…' : 'Actualizar'}
               </button>
             </div>
+            <VentasTabs active="ventas" />
           </div>
 
           <KpiGrid sales={LIST_SALES} />

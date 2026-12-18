@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Lock, RotateCcw, Save, Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
@@ -24,6 +24,8 @@ export type PoteCIAjusteProps = {
   baseCobradaUsd?: number
   versionActual?: number
   estadoActual?: EstadoPote | 'EQUITATIVO_AUTO'
+  /** Rendered right below the page header, e.g. the section tab bar. */
+  headerSlot?: ReactNode
 }
 
 const EJECUTIVOS_MOCK: EjecutivoCI[] = [
@@ -55,6 +57,7 @@ export default function PoteCIAjusteView({
   baseCobradaUsd = 200000,
   versionActual = 1,
   estadoActual = 'EQUITATIVO_AUTO',
+  headerSlot,
 }: PoteCIAjusteProps) {
   const [periodo, setPeriodo] = useState('202701')
   const [filas, setFilas] = useState<EjecutivoCI[]>(EJECUTIVOS_MOCK)
@@ -111,9 +114,12 @@ export default function PoteCIAjusteView({
 
   if (rolEfectivo === 'BLOQUEADO') {
     return (
-      <div role="alert" className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-600 shadow-sm">
-        <Lock size={18} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
-        <p>No tienes permisos para acceder a <strong className="font-semibold text-slate-800">/configuracion/pote-ci-ajuste</strong> (HTTP 403 en backend).</p>
+      <div className="flex flex-col gap-6">
+        {headerSlot}
+        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-600 shadow-sm">
+          <Lock size={18} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
+          <p>No tienes permisos para acceder a <strong className="font-semibold text-slate-800">/configuracion/pote-ci-ajuste</strong> (HTTP 403 en backend).</p>
+        </div>
       </div>
     )
   }
@@ -135,6 +141,8 @@ export default function PoteCIAjusteView({
           </span>
         </div>
       </div>
+
+      {headerSlot}
 
       {estadoPeriodo === 'CERRADO' && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-800">
