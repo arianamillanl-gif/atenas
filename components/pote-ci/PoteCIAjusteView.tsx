@@ -141,11 +141,17 @@ export default function PoteCIAjusteView({
     } as const
     agregarVersionPoteCI(periodo, version)
     setHistorialRevision((revision) => revision + 1)
+    console.info('[Pote CI mock] Ajuste guardado', {
+      estado: estadoDestino,
+      version: version.numero_version,
+      idempotencyKey,
+      delta: (deltaCentesimas / 100).toFixed(2),
+    })
     setFeedback({
       tone: 'ok',
       text: estadoDestino === 'PUBLICADO'
-        ? `Ajuste publicado como v${version.numero_version} y marcado Activa · X-Idempotency-Key: ${idempotencyKey}`
-        : `Borrador v${version.numero_version} guardado en el historial del período.`,
+        ? 'Ajuste publicado · Versión activa actualizada'
+        : 'Borrador guardado',
     })
   }
 
