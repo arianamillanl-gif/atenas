@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronRight, RefreshCw, ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
+import { ChevronRight, PieChart, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Sidebar, Topbar } from '../personas/Shell'
 import { LIST_SALES, type ListSale } from './list-data'
 import KpiGrid from './list/KpiGrid'
@@ -63,9 +64,14 @@ export default function VentasListModule() {
                 <h1 className="mt-1.5 text-2xl font-semibold text-slate-900 text-balance md:text-[28px]">Ventas verificadas pendientes de condiciones</h1>
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-500 text-pretty">Supervisa el estado de las condiciones y la integración de tus ventas verificadas.</p>
               </div>
-              <button type="button" onClick={refresh} disabled={refreshing} className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-semibold text-[#1E2B58] shadow-sm transition hover:bg-slate-50 disabled:opacity-70 md:self-auto">
-                <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />{refreshing ? 'Actualizando…' : 'Actualizar'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+                <Link href="/configuracion/pote-ci-ajuste" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#1E2B58] px-6 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58] focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50">
+                  <PieChart size={15} aria-hidden="true" />Ajuste Pote CI (1.5%)
+                </Link>
+                <button type="button" onClick={refresh} disabled={refreshing} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-semibold text-[#1E2B58] shadow-sm transition hover:bg-slate-50 disabled:opacity-70">
+                  <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} aria-hidden="true" />{refreshing ? 'Actualizando…' : 'Actualizar'}
+                </button>
+              </div>
             </div>
           </div>
 
