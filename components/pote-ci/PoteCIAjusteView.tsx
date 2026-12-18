@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, History, Lock, RotateCcw, Save, Send } from 'lucide-react'
+import Link from 'next/link'
+import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, Eye, History, Lock, Pencil, PiggyBank, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
+import PoteKpiCard from './PoteKpiCard'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
@@ -119,9 +121,16 @@ export default function PoteCIAjusteView({
     return (
       <div className="flex flex-col gap-6">
         {headerSlot}
-        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white p-6 text-sm text-slate-600 shadow-sm">
-          <Lock size={18} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
-          <p>No tienes permisos para acceder a <strong className="font-semibold text-slate-800">/configuracion/pote-ci-ajuste</strong> (HTTP 403 en backend).</p>
+        <div role="alert" className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-sm">
+          <span className="flex size-12 items-center justify-center rounded-full bg-rose-50 text-rose-600"><ShieldAlert size={22} aria-hidden="true" /></span>
+          <div className="flex flex-col gap-1.5">
+            <h1 className="text-lg font-semibold text-slate-900">Acceso denegado</h1>
+            <p className="max-w-md text-[13px] leading-relaxed text-slate-500 text-pretty">No tienes permisos para acceder a la Edición Manual del Pote CI. Si necesitas acceso, solicítalo a Coordinación CI.</p>
+            <code className="font-mono text-[11px] text-slate-400">HTTP 403 · ERR_FORBIDDEN_POTE_CI</code>
+          </div>
+          <Link href="/ventas-verificadas" className="inline-flex h-10 items-center gap-2 rounded-full bg-[#1E2B58] px-5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E2B58] focus-visible:ring-offset-2">
+            <ArrowLeft size={15} aria-hidden="true" />Volver a Ventas verificadas
+          </Link>
         </div>
       </div>
     )
@@ -150,44 +159,72 @@ export default function PoteCIAjusteView({
 
       {estadoPeriodo === 'CERRADO' && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] font-medium text-amber-800">
-          <Lock size={15} aria-hidden="true" />Período cerrado/aprobado: vista en solo lectura (el backend rechazará ediciones con HTTP 409).
+          <Lock size={15} className="shrink-0" aria-hidden="true" />
+          <span>Período cerrado/aprobado: vista en solo lectura. El backend rechazará ediciones con <code className="font-mono text-xs">HTTP 409 · ERR_POTE_CI_PERIOD_LOCKED</code>.</span>
         </p>
       )}
       {rolEfectivo === 'LECTURA' && estadoPeriodo === 'ABIERTO' && (
         <p role="status" className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-medium text-slate-700">
-          <Lock size={15} aria-hidden="true" />Modo solo lectura para tu perfil. La autorización definitiva se valida en el servidor.
+          <Eye size={15} className="shrink-0" aria-hidden="true" />
+          <span>Modo solo lectura para tu perfil (PF-01..09). Puedes consultar el historial; la autorización definitiva se valida en el servidor.</span>
         </p>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <label htmlFor="pote-periodo" className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Período (YYYYMM)</label>
-          <input
-            id="pote-periodo"
-            inputMode="numeric"
-            maxLength={6}
-            disabled={esSoloLectura}
-            value={periodo}
-            aria-invalid={!periodoValido(periodo)}
-            onChange={(e) => setPeriodo(e.target.value.replace(/\D/g, ''))}
-            className={`mt-2 h-10 w-full rounded-xl border bg-white px-3.5 text-[13px] font-semibold text-slate-800 tabular-nums outline-none transition focus:border-[#1E2B58] focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 ${periodoValido(periodo) ? 'border-slate-200/80' : 'border-rose-300'}`}
-          />
-        </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Base cobrada CI (USD)</p>
-          <p className="mt-2 text-xl font-bold text-slate-900 tabular-nums">{fmtUsd(baseCobradaUsd)}</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Pote CI estimado (1.5%)</p>
-          <p className="mt-2 text-xl font-bold text-[#1E2B58] tabular-nums">{fmtUsd(poteTotalUsd)}</p>
-        </div>
-        <div className={`rounded-2xl border p-4 shadow-sm ${sumaExacta100 ? 'border-emerald-200 bg-emerald-50/60' : 'border-rose-200 bg-rose-50/60'}`} aria-live="polite">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Suma ponderación</p>
-          <p className={`mt-2 flex items-baseline gap-2 text-xl font-bold tabular-nums ${sumaExacta100 ? 'text-emerald-700' : 'text-rose-700'}`}>
+        <PoteKpiCard
+          icon={CalendarDays}
+          tint="slate"
+          label="Período (YYYYMM)"
+          labelFor="pote-periodo"
+          footerLeft="Período contable"
+          footerRight={<span className={estadoPeriodo === 'CERRADO' ? 'text-amber-600' : 'text-emerald-600'}>{estadoPeriodo}</span>}
+        >
+          <label
+            htmlFor="pote-periodo"
+            className={`-mx-2 inline-flex h-9 items-center gap-2 rounded-lg border px-2 transition has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-[#1E2B58]/10 ${
+              !periodoValido(periodo) ? 'border-rose-300!' : esSoloLectura ? 'cursor-not-allowed border-transparent!' : 'cursor-text border-transparent! hover:border-slate-200! has-[input:focus-visible]:border-[#1E2B58]/40!'
+            }`}
+          >
+            <input
+              id="pote-periodo"
+              inputMode="numeric"
+              maxLength={6}
+              disabled={esSoloLectura}
+              value={periodo}
+              aria-invalid={!periodoValido(periodo)}
+              aria-describedby={esSoloLectura ? 'pote-periodo-bloqueado' : undefined}
+              onChange={(e) => setPeriodo(e.target.value.replace(/\D/g, ''))}
+              className={`w-[6.2ch] border-0 bg-transparent p-0 text-2xl! leading-none! font-bold! tracking-tight tabular-nums outline-none disabled:cursor-not-allowed ${periodoValido(periodo) ? 'text-slate-900' : 'text-rose-700'}`}
+            />
+            <Pencil size={14} aria-hidden="true" className={`shrink-0 transition ${esSoloLectura ? 'text-slate-300 opacity-60' : 'text-slate-400'}`} />
+            {esSoloLectura && <span id="pote-periodo-bloqueado" className="sr-only">Edición del período bloqueada</span>}
+          </label>
+        </PoteKpiCard>
+        <PoteKpiCard icon={CircleDollarSign} tint="indigo" label="Base cobrada CI (USD)" footerLeft="Base liquidada" footerRight={<span className="text-indigo-600">CI (1.5%)</span>}>
+          <strong className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">{fmtUsd(baseCobradaUsd)}</strong>
+        </PoteKpiCard>
+        <PoteKpiCard
+          icon={PiggyBank}
+          tint="amber"
+          label="Pote CI estimado (1.5%)"
+          footerLeft="Reparto objetivo"
+          footerRight={<span className="text-[#1E2B58] tabular-nums">v{versionVigente?.numero_version ?? versionActual} · {versionVigente?.estado ?? estadoActual}</span>}
+        >
+          <strong className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">{fmtUsd(poteTotalUsd)}</strong>
+        </PoteKpiCard>
+        <PoteKpiCard
+          icon={sumaExacta100 ? CheckCircle2 : AlertTriangle}
+          tint={sumaExacta100 ? 'emerald' : 'rose'}
+          label="Suma ponderación"
+          live
+          footerLeft={<span className="tabular-nums">{filas.length} ejecutivos</span>}
+          footerRight={<span className={`tabular-nums ${sumaExacta100 ? 'text-emerald-600' : 'text-rose-600'}`}>Delta {(deltaCentesimas / 100).toFixed(2)}%</span>}
+        >
+          <strong className={`flex items-baseline gap-2 text-2xl font-bold tracking-tight tabular-nums ${sumaExacta100 ? 'text-emerald-600' : 'text-rose-600'}`}>
             {(sumaCentesimas / 100).toFixed(2)}%
-            <span className="text-xs font-medium">Delta {(deltaCentesimas / 100).toFixed(2)}%</span>
-          </p>
-        </div>
+            {!sumaExacta100 && <span className="text-xs font-semibold">{deltaCentesimas > 0 ? 'Falta asignar' : 'Excede 100%'}</span>}
+          </strong>
+        </PoteKpiCard>
       </div>
 
       <SectionCard title="Ponderación por ejecutivo CI" description="Ajusta el % manual de cada ejecutivo. El monto estimado se calcula sobre el Pote CI del período.">
