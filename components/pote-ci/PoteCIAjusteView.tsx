@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, Eye, History, Lock, PiggyBank, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, Eye, History, Lock, Pencil, PiggyBank, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
 import PoteKpiCard from './PoteKpiCard'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
@@ -179,16 +179,26 @@ export default function PoteCIAjusteView({
           footerLeft="Período contable"
           footerRight={<span className={estadoPeriodo === 'CERRADO' ? 'text-amber-600' : 'text-emerald-600'}>{estadoPeriodo}</span>}
         >
-          <input
-            id="pote-periodo"
-            inputMode="numeric"
-            maxLength={6}
-            disabled={esSoloLectura}
-            value={periodo}
-            aria-invalid={!periodoValido(periodo)}
-            onChange={(e) => setPeriodo(e.target.value.replace(/\D/g, ''))}
-            className={`-mx-2 h-9 w-[calc(100%+1rem)] rounded-lg border bg-transparent px-2 text-2xl! leading-none! font-bold! tracking-tight text-slate-900 tabular-nums outline-none transition hover:border-slate-200! focus:border-[#1E2B58]! focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:text-slate-500 disabled:hover:border-transparent! ${periodoValido(periodo) ? 'border-transparent!' : 'border-rose-300! text-rose-700'}`}
-          />
+          <label
+            htmlFor="pote-periodo"
+            className={`-mx-2 inline-flex h-9 items-center gap-2 rounded-lg border px-2 transition has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-[#1E2B58]/10 ${
+              !periodoValido(periodo) ? 'border-rose-300!' : esSoloLectura ? 'cursor-not-allowed border-transparent!' : 'cursor-text border-transparent! hover:border-slate-200! has-[input:focus-visible]:border-[#1E2B58]/40!'
+            }`}
+          >
+            <input
+              id="pote-periodo"
+              inputMode="numeric"
+              maxLength={6}
+              disabled={esSoloLectura}
+              value={periodo}
+              aria-invalid={!periodoValido(periodo)}
+              aria-describedby={esSoloLectura ? 'pote-periodo-bloqueado' : undefined}
+              onChange={(e) => setPeriodo(e.target.value.replace(/\D/g, ''))}
+              className={`w-[6.2ch] border-0 bg-transparent p-0 text-2xl! leading-none! font-bold! tracking-tight tabular-nums outline-none disabled:cursor-not-allowed ${periodoValido(periodo) ? 'text-slate-900' : 'text-rose-700'}`}
+            />
+            <Pencil size={14} aria-hidden="true" className={`shrink-0 transition ${esSoloLectura ? 'text-slate-300 opacity-60' : 'text-slate-400'}`} />
+            {esSoloLectura && <span id="pote-periodo-bloqueado" className="sr-only">Edición del período bloqueada</span>}
+          </label>
         </PoteKpiCard>
         <PoteKpiCard icon={CircleDollarSign} tint="indigo" label="Base cobrada CI (USD)" footerLeft="Base liquidada" footerRight={<span className="text-indigo-600">CI (1.5%)</span>}>
           <strong className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">{fmtUsd(baseCobradaUsd)}</strong>
