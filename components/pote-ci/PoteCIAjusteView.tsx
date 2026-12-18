@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign,
 import PoteKpiCard from './PoteKpiCard'
 import PonderacionTable, { CuadrePill } from './PonderacionTable'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
+import HistorialPoteCI, { agregarVersionPoteCI, getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
 
 type EstadoPote = 'BORRADOR' | 'PUBLICADO'
@@ -70,12 +70,13 @@ export default function PoteCIAjusteView({
   const [mostrarHistorial, setMostrarHistorial] = useState(false)
   const [motivoRestablecer, setMotivoRestablecer] = useState('')
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const [, setHistorialRevision] = useState(0)
 
   const poteTotalUsd = Math.round(baseCobradaUsd * POTE_RATE * 100) / 100
   const sumaCentesimas = filas.reduce((acc, f) => acc + toCentesimas(parsePct(f.porcentaje_manual)), 0)
   const deltaCentesimas = 10000 - sumaCentesimas
   const sumaExacta100 = deltaCentesimas === 0
-  const montos = filas.map((f) => Math.round(poteTotalUsd * parsePct(f.porcentaje_manual)) / 100)
+  const montos = filas.map((f) => Math.round((poteTotalUsd * toCentesimas(parsePct(f.porcentaje_manual))) / 10000 * 100) / 100)
   const montoTotal = montos.reduce((acc, m) => acc + m, 0)
 
   const versionVigente = getHistorialPoteCI(periodo).find((v) => v.activo)
@@ -92,8 +93,26 @@ export default function PoteCIAjusteView({
   const normalizarPorcentaje = (persona_fk: string) =>
     setFilas((prev) => prev.map((f) => (f.persona_fk === persona_fk ? { ...f, porcentaje_manual: parsePct(f.porcentaje_manual).toFixed(2) } : f)))
 
+  const handlePeriodo = (nuevoPeriodo: string) => {
+    setPeriodo(nuevoPeriodo)
+    setFeedback(null)
+    const activa = getHistorialPoteCI(nuevoPeriodo).find((version) => version.activo && version.ponderaciones)
+    if (activa?.ponderaciones) {
+      setFilas((actuales) => actuales.map((fila) => ({ ...fila, porcentaje_manual: activa.ponderaciones?.[fila.persona_fk] ?? fila.porcentaje_equitativo.toFixed(2) })))
+    } else {
+      setFilas(EJECUTIVOS_MOCK)
+    }
+  }
+
   const handleGuardar = (estadoDestino: EstadoPote) => {
-    if (esSoloLectura) return
+    if (estadoPeriodo === 'CERRADO') {
+      setFeedback({ tone: 'error', text: 'HTTP 409 · ERR_POTE_CI_PERIOD_LOCKED · El período está cerrado; no se guardaron cambios.' })
+      return
+    }
+    if (rolEfectivo === 'LECTURA') {
+      setFeedback({ tone: 'error', text: 'Modo lectura · No tienes permiso para guardar ni publicar ajustes.' })
+      return
+    }
     if (!periodoValido(periodo)) {
       setFeedback({ tone: 'error', text: 'El período debe tener formato YYYYMM (ej. 202701).' })
       return
@@ -106,16 +125,38 @@ export default function PoteCIAjusteView({
       setFeedback({ tone: 'error', text: `Para publicar, la suma debe ser 100.00% (diferencia: ${(deltaCentesimas / 100).toFixed(2)}%).` })
       return
     }
-    const idempotencyKey = crypto.randomUUID()
-    setFeedback({ tone: 'ok', text: `Listo para DEV (${estadoDestino}) · X-Idempotency-Key: ${idempotencyKey.slice(0, 8)}… · Delta: ${(deltaCentesimas / 100).toFixed(2)}%` })
+
+    const versiones = getHistorialPoteCI(periodo)
+    const ahora = new Date()
+    const creado_el = new Intl.DateTimeFormat('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(ahora)
+    const idempotencyKey = `mock-${crypto.randomUUID()}`
+    const version = {
+      numero_version: Math.max(0, ...versiones.map((item) => item.numero_version)) + 1,
+      estado: estadoDestino,
+      activo: estadoDestino === 'PUBLICADO',
+      creado_el,
+      usuario: 'Alexmary Montiel',
+      observaciones: observaciones.trim(),
+      ponderaciones: Object.fromEntries(filas.map((fila) => [fila.persona_fk, parsePct(fila.porcentaje_manual).toFixed(2)])),
+    } as const
+    agregarVersionPoteCI(periodo, version)
+    setHistorialRevision((revision) => revision + 1)
+    setFeedback({
+      tone: 'ok',
+      text: estadoDestino === 'PUBLICADO'
+        ? `Ajuste publicado como v${version.numero_version} y marcado Activa · X-Idempotency-Key: ${idempotencyKey}`
+        : `Borrador v${version.numero_version} guardado en el historial del período.`,
+    })
   }
 
   const confirmarRestablecer = () => {
     if (!motivoRestablecerValido) return
-    setFilas((prev) => prev.map((f) => ({ ...f, porcentaje_manual: f.porcentaje_equitativo.toFixed(2) })))
+    const base = Math.floor(10000 / filas.length)
+    const restante = 10000 - base * filas.length
+    setFilas((prev) => prev.map((fila, index) => ({ ...fila, porcentaje_manual: ((base + (index < restante ? 1 : 0)) / 100).toFixed(2) })))
     setMostrarRestablecer(false)
     setMotivoRestablecer('')
-    setFeedback({ tone: 'ok', text: 'Restablecido en maqueta; al pasar a DEV invoca POST /api/v1/operations/pote-ci/ponderacion/restablecer.' })
+    setFeedback({ tone: 'ok', text: 'Reparto equitativo restablecido en 100.00% exactos.' })
   }
 
   if (rolEfectivo === 'BLOQUEADO') {
@@ -194,7 +235,7 @@ export default function PoteCIAjusteView({
               value={periodo}
               aria-invalid={!periodoValido(periodo)}
               aria-describedby={esSoloLectura ? 'pote-periodo-bloqueado' : undefined}
-              onChange={(e) => setPeriodo(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => handlePeriodo(e.target.value.replace(/\D/g, ''))}
               className={`w-[6.2ch] border-0 bg-transparent p-0 text-2xl! leading-none! font-bold! tracking-tight tabular-nums outline-none disabled:cursor-not-allowed ${periodoValido(periodo) ? 'text-slate-900' : 'text-rose-700'}`}
             />
             <Pencil size={14} aria-hidden="true" className={`shrink-0 transition ${esSoloLectura ? 'text-slate-300 opacity-60' : 'text-slate-400'}`} />
@@ -215,13 +256,13 @@ export default function PoteCIAjusteView({
         </PoteKpiCard>
         <PoteKpiCard
           icon={sumaExacta100 ? CheckCircle2 : AlertTriangle}
-          tint={sumaExacta100 ? 'emerald' : 'rose'}
+          tint={sumaExacta100 ? 'emerald' : Math.abs(deltaCentesimas) <= 500 ? 'amber' : 'rose'}
           label="Suma ponderación"
           live
           footerLeft={<span className="tabular-nums">{filas.length} ejecutivos</span>}
-          footerRight={<span className={`tabular-nums ${sumaExacta100 ? 'text-emerald-600' : 'text-rose-600'}`}>Delta {(deltaCentesimas / 100).toFixed(2)}%</span>}
+          footerRight={<span className={`tabular-nums ${sumaExacta100 ? 'text-emerald-600' : Math.abs(deltaCentesimas) <= 500 ? 'text-amber-600' : 'text-rose-600'}`}>Delta {(deltaCentesimas / 100).toFixed(2)}%</span>}
         >
-          <strong className={`flex items-baseline gap-2 text-2xl font-bold tracking-tight tabular-nums ${sumaExacta100 ? 'text-emerald-600' : 'text-rose-600'}`}>
+          <strong className={`flex items-baseline gap-2 text-2xl font-bold tracking-tight tabular-nums ${sumaExacta100 ? 'text-emerald-600' : Math.abs(deltaCentesimas) <= 500 ? 'text-amber-600' : 'text-rose-600'}`}>
             {(sumaCentesimas / 100).toFixed(2)}%
             {!sumaExacta100 && <span className="text-xs font-semibold">{deltaCentesimas > 0 ? 'Falta asignar' : 'Excede 100%'}</span>}
           </strong>
@@ -281,6 +322,18 @@ export default function PoteCIAjusteView({
               {observaciones.trim().length}/{MIN_MOTIVO} caracteres mínimos
             </span>
           </div>
+          {!motivoValido && (
+            <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
+              <AlertTriangle size={14} aria-hidden="true" />
+              <span>Escribe al menos {MIN_MOTIVO} caracteres para habilitar Guardar borrador y Publicar ajuste.</span>
+            </p>
+          )}
+          {motivoValido && !sumaExacta100 && (
+            <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
+              <AlertTriangle size={14} aria-hidden="true" />
+              <span>Falta cuadrar la ponderación en 100.00% para poder publicar.</span>
+            </p>
+          )}
           {feedback && (
             <p role="status" className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium ${feedback.tone === 'ok' ? 'border-[#1E2B58]/15 bg-[#1E2B58]/[0.04] text-[#1E2B58]' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
               {feedback.tone === 'ok' ? <CheckCircle2 size={14} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />}
@@ -296,10 +349,10 @@ export default function PoteCIAjusteView({
           <button type="button" disabled={esSoloLectura} onClick={() => setMostrarRestablecer(true)} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
             <RotateCcw size={15} />Restablecer a equitativo
           </button>
-          <button type="button" disabled={esSoloLectura || !motivoValido} onClick={() => handleGuardar('BORRADOR')} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-semibold text-[#1E2B58] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" disabled={!motivoValido} onClick={() => handleGuardar('BORRADOR')} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-semibold text-[#1E2B58] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
             <Save size={15} />Guardar borrador
           </button>
-          <button type="button" disabled={esSoloLectura || !motivoValido || !sumaExacta100} onClick={() => handleGuardar('PUBLICADO')} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#1E2B58] px-6 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F] disabled:cursor-not-allowed disabled:opacity-40">
+          <button type="button" disabled={!motivoValido || !sumaExacta100} onClick={() => handleGuardar('PUBLICADO')} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#1E2B58] px-6 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F] disabled:cursor-not-allowed disabled:opacity-40">
             <Send size={15} />Publicar ajuste (100.00%)
           </button>
         </div>

@@ -25,9 +25,10 @@ function DeltaBadge({ centesimas }: { centesimas: number }) {
 
 export function CuadrePill({ sumaCentesimas, exacto }: { sumaCentesimas: number; exacto: boolean }) {
   const delta = 10000 - sumaCentesimas
+  const tono = exacto ? 'emerald' : Math.abs(delta) <= 500 ? 'amber' : 'rose'
   return (
-    <span role="status" className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-semibold tabular-nums ${exacto ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${exacto ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+    <span role="status" className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-semibold tabular-nums ${tono === 'emerald' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : tono === 'amber' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${tono === 'emerald' ? 'bg-emerald-500' : tono === 'amber' ? 'bg-amber-500' : 'bg-rose-500'}`} />
       {fmtPct(sumaCentesimas)} · Delta {(delta / 100).toFixed(2)}%
     </span>
   )

@@ -10,6 +10,7 @@ export type VersionPoteCI = {
   creado_el: string
   usuario: string
   observaciones: string
+  ponderaciones?: Record<string, string>
 }
 
 export const HISTORIAL_ENDPOINT = '/api/v1/operations/pote-ci/ponderacion/historial'
@@ -21,16 +22,29 @@ const periodoValido = (value: string) => /^\d{4}(0[1-9]|1[0-2])$/.test(value)
  * se hidratarán desde GET /api/v1/operations/pote-ci/ponderacion/historial?periodo=YYYYMM.
  * Un período sin historial devuelve [] (la cabecera conserva v1 · EQUITATIVO_AUTO).
  */
+const historialEnMemoria = new Map<string, VersionPoteCI[]>()
+
 export function getHistorialPoteCI(periodo: string): VersionPoteCI[] {
   if (!periodoValido(periodo)) return []
+  const existente = historialEnMemoria.get(periodo)
+  if (existente) return [...existente]
+
   const [yyyy, mm] = [periodo.slice(0, 4), periodo.slice(4, 6)]
   const fecha = (dd: string, hora: string) => `${dd}/${mm}/${yyyy} ${hora}`
-  return [
+  const iniciales: VersionPoteCI[] = [
     { numero_version: 4, estado: 'PUBLICADO', activo: true, creado_el: fecha('18', '16:42'), usuario: 'María González', observaciones: 'Ajuste aprobado por Coordinación CI según participación en estudios del período.' },
     { numero_version: 3, estado: 'BORRADOR', activo: false, creado_el: fecha('15', '11:08'), usuario: 'Alexmary Montiel', observaciones: 'Propuesta 40/30/20/10 pendiente de validación con Dirección.' },
     { numero_version: 2, estado: 'PUBLICADO', activo: false, creado_el: fecha('09', '09:30'), usuario: 'María González', observaciones: 'Restablecido a reparto equitativo por cambio de equipo CI.' },
     { numero_version: 1, estado: 'BORRADOR', activo: false, creado_el: fecha('03', '14:15'), usuario: 'Alexmary Montiel', observaciones: 'Carga inicial de ponderación manual para el período.' },
   ]
+  historialEnMemoria.set(periodo, iniciales)
+  return [...iniciales]
+}
+
+export function agregarVersionPoteCI(periodo: string, version: VersionPoteCI) {
+  const versiones = getHistorialPoteCI(periodo)
+  const actualizadas = versiones.map((item) => ({ ...item, activo: version.estado === 'PUBLICADO' ? false : item.activo }))
+  historialEnMemoria.set(periodo, [version, ...actualizadas])
 }
 
 export default function HistorialPoteCI({ open, onOpenChange, periodo }: { open: boolean; onOpenChange: (open: boolean) => void; periodo: string }) {
