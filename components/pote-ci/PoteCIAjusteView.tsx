@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, CircleDollarSign, Eye, History, Lock, Pencil, PiggyBank, RotateCcw, Save, Send, ShieldAlert } from 'lucide-react'
 import PoteKpiCard from './PoteKpiCard'
+import PonderacionTable, { CuadrePill } from './PonderacionTable'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
@@ -227,53 +228,24 @@ export default function PoteCIAjusteView({
         </PoteKpiCard>
       </div>
 
-      <SectionCard title="Ponderación por ejecutivo CI" description="Ajusta el % manual de cada ejecutivo. El monto estimado se calcula sobre el Pote CI del período.">
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
-            <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Ejecutivo CI</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">% Equitativo</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">% Manual</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">Monto estimado (USD)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filas.map((f, i) => (
-                <tr key={f.persona_fk}>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-800">{f.nombre}</p>
-                    <p className="text-xs text-slate-500">{f.rol}</p>
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-600 tabular-nums">{f.porcentaje_equitativo.toFixed(2)}%</td>
-                  <td className="px-4 py-3">
-                    <div className="relative ml-auto w-28">
-                      <input
-                        inputMode="decimal"
-                        disabled={esSoloLectura}
-                        aria-label={`% manual de ${f.nombre}`}
-                        value={f.porcentaje_manual}
-                        onChange={(e) => handlePorcentaje(f.persona_fk, e.target.value)}
-                        onBlur={() => normalizarPorcentaje(f.persona_fk)}
-                        className="h-9 w-full rounded-xl border border-slate-200/80 bg-white pl-3 pr-7 text-right text-[13px] font-semibold text-slate-800 tabular-nums outline-none transition focus:border-[#1E2B58] focus:ring-4 focus:ring-[#1E2B58]/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
-                      />
-                      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">%</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">{fmtUsd(montos[i])}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot className="border-t border-slate-200 bg-[#1E2B58]/[0.03] font-semibold text-slate-900">
-              <tr>
-                <td className="px-4 py-3">Total · <span className="tabular-nums">{filas.length}</span> ejecutivos</td>
-                <td className="px-4 py-3 text-right tabular-nums text-slate-600">100.00%</td>
-                <td className={`px-4 py-3 text-right tabular-nums ${sumaExacta100 ? 'text-emerald-700' : 'text-rose-700'}`}>{(sumaCentesimas / 100).toFixed(2)}%</td>
-                <td className="px-4 py-3 text-right tabular-nums text-[#1E2B58]">{fmtUsd(montoTotal)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+      <SectionCard
+        title="Ponderación por ejecutivo CI"
+        description="Ajusta el % manual de cada ejecutivo. El monto estimado se calcula sobre el Pote CI del período."
+        action={<CuadrePill sumaCentesimas={sumaCentesimas} exacto={sumaExacta100} />}
+      >
+        <PonderacionTable
+          filas={filas}
+          montos={montos}
+          montoTotal={montoTotal}
+          sumaCentesimas={sumaCentesimas}
+          sumaExacta100={sumaExacta100}
+          bloqueado={esSoloLectura}
+          toCentesimas={toCentesimas}
+          parsePct={parsePct}
+          fmtUsd={fmtUsd}
+          onChange={handlePorcentaje}
+          onBlur={normalizarPorcentaje}
+        />
       </SectionCard>
 
       <SectionCard title="Observaciones / Justificación" description={`Obligatoria para guardar o publicar (mínimo ${MIN_MOTIVO} caracteres).`}>
