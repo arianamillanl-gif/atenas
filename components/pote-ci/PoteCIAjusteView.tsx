@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Lock, RotateCcw, Save, Send } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, History, Lock, RotateCcw, Save, Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import HistorialPoteCI, { getHistorialPoteCI } from './HistorialPoteCI'
 import { SectionCard } from '@/components/ventas-verificadas/fields'
 
 type EstadoPote = 'BORRADOR' | 'PUBLICADO'
@@ -63,6 +64,7 @@ export default function PoteCIAjusteView({
   const [filas, setFilas] = useState<EjecutivoCI[]>(EJECUTIVOS_MOCK)
   const [observaciones, setObservaciones] = useState('')
   const [mostrarRestablecer, setMostrarRestablecer] = useState(false)
+  const [mostrarHistorial, setMostrarHistorial] = useState(false)
   const [motivoRestablecer, setMotivoRestablecer] = useState('')
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
@@ -73,6 +75,7 @@ export default function PoteCIAjusteView({
   const montos = filas.map((f) => Math.round(poteTotalUsd * parsePct(f.porcentaje_manual)) / 100)
   const montoTotal = montos.reduce((acc, m) => acc + m, 0)
 
+  const versionVigente = getHistorialPoteCI(periodo).find((v) => v.activo)
   const esSoloLectura = rolEfectivo !== 'EDITOR' || estadoPeriodo === 'CERRADO'
   const motivoValido = observaciones.trim().length >= MIN_MOTIVO
   const motivoRestablecerValido = motivoRestablecer.trim().length >= MIN_MOTIVO
@@ -137,9 +140,10 @@ export default function PoteCIAjusteView({
             Período <span className="ml-1 tabular-nums">{periodo}</span>&nbsp;· {estadoPeriodo}
           </span>
           <span className="inline-flex items-center rounded-full border border-[#1E2B58]/20 bg-[#1E2B58]/[0.06] px-3 py-1 text-xs font-semibold text-[#1E2B58]">
-            <span className="tabular-nums">v{versionActual}</span>&nbsp;· {estadoActual}
+            <span className="tabular-nums">v{versionVigente?.numero_version ?? versionActual}</span>&nbsp;· {versionVigente?.estado ?? estadoActual}
           </span>
         </div>
+        <HistorialPoteCI open={mostrarHistorial} onOpenChange={setMostrarHistorial} periodo={periodo} />
       </div>
 
       {headerSlot}
@@ -257,11 +261,12 @@ export default function PoteCIAjusteView({
         </div>
       </SectionCard>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-        <button type="button" disabled={esSoloLectura} onClick={() => setMostrarRestablecer(true)} className="inline-flex h-10 shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
-          <RotateCcw size={15} />Restablecer a equitativo
-        </button>
-        <div className="flex flex-wrap items-center gap-2.5">
+      <footer className="sticky bottom-0 z-30 -mx-4 -mb-6 flex flex-col gap-3 border-t border-slate-200/80 bg-white/90 px-4 py-3.5 backdrop-blur-md md:-mx-8 md:-mb-8 md:flex-row md:items-center md:justify-between md:px-8">
+        <button type="button" onClick={() => setMostrarHistorial(true)} className="inline-flex h-10 shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50"><History size={15} />Consultar historial</button>
+        <div className="flex flex-wrap items-center gap-2.5 md:flex-nowrap md:justify-end">
+          <button type="button" disabled={esSoloLectura} onClick={() => setMostrarRestablecer(true)} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+            <RotateCcw size={15} />Restablecer a equitativo
+          </button>
           <button type="button" disabled={esSoloLectura || !motivoValido} onClick={() => handleGuardar('BORRADOR')} className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200/80 bg-white px-5 text-[13px] font-semibold text-[#1E2B58] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
             <Save size={15} />Guardar borrador
           </button>
@@ -269,7 +274,7 @@ export default function PoteCIAjusteView({
             <Send size={15} />Publicar ajuste (100.00%)
           </button>
         </div>
-      </div>
+      </footer>
 
       <Dialog open={mostrarRestablecer} onOpenChange={(open) => { if (!open) { setMostrarRestablecer(false); setMotivoRestablecer('') } }}>
         <DialogContent
