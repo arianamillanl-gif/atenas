@@ -15,14 +15,16 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  PieChart,
   Search,
   Users,
 } from 'lucide-react'
 
-type NavKey = 'bsc' | 'ventas' | 'cobro' | 'registrar' | 'aplicacion' | 'cartera' | 'asignaciones' | 'estructuras' | 'personas' | 'servicios'
+type NavKey = 'bsc' | 'poteci' | 'ventas' | 'cobro' | 'registrar' | 'aplicacion' | 'cartera' | 'asignaciones' | 'estructuras' | 'personas' | 'servicios'
 
 const NAV_ROUTES: Record<NavKey, string> = {
   bsc: '/bsc-comisiones',
+  poteci: '/configuracion/pote-ci-ajuste',
   ventas: '/ventas-verificadas',
   cobro: '/bsc-comisiones?view=cobro-ingreso',
   registrar: '/bsc-comisiones?view=registrar-ingresos',
@@ -64,6 +66,7 @@ export function Sidebar({ collapsed = false, onToggle = () => {}, active = 'pers
         <nav className="nav" aria-label="Menú principal">
           <span className="nav-label">DIRECCIÓN Y COMISIONES</span>
           <NavLink id="bsc" active={active}><BriefcaseBusiness size={16} />BSC Comisiones</NavLink>
+          <NavLink id="poteci" active={active}><PieChart size={16} />Ajuste Pote CI</NavLink>
           <span className="nav-label">OPERACIÓN COMERCIAL</span>
           <NavLink id="ventas" active={active}><BadgeCheck size={16} />Ventas verificadas</NavLink>
           <span className="nav-label">TESORERÍA Y COBRANZAS</span>
