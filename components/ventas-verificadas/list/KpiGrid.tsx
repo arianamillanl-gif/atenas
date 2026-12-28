@@ -71,7 +71,7 @@ export default function KpiGrid({ sales }: { sales: ListSale[] }) {
       icon: AlertTriangle,
       iconTone: 'bg-orange-100 text-orange-600',
       badgeTone: 'bg-amber-400 text-slate-900',
-      amountTone: 'bg-orange-50 text-orange-950 border border-orange-200/80',
+      amountTone: 'bg-orange-50 text-orange-950 border border-orange-300',
       note: 'Requieren atención',
     },
     {
@@ -81,7 +81,7 @@ export default function KpiGrid({ sales }: { sales: ListSale[] }) {
       icon: AlertTriangle,
       iconTone: 'bg-rose-100 text-rose-600',
       badgeTone: 'bg-rose-100 text-rose-700',
-      amountTone: 'bg-rose-50 text-rose-950 border border-rose-200/80',
+      amountTone: 'bg-rose-50 text-rose-950 border border-rose-300',
       note: 'Reintento disponible',
     },
   ]
@@ -106,10 +106,10 @@ export default function KpiGrid({ sales }: { sales: ListSale[] }) {
             </div>
             <p className="my-1.5 text-xl font-bold leading-none text-slate-900 tabular-nums">{kpi.count}</p>
             <div className="flex min-h-[2.5rem] flex-col">
-              <span className={`flex w-full items-center justify-center whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold tabular-nums ${kpi.amountTone}`}>
+              <span className={`flex w-full items-center justify-end whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold tabular-nums ${kpi.amountTone}`}>
                 {formatUsd(kpi.amount)}
               </span>
-              {kpi.note && <p className="mt-1 text-[10px] leading-none text-slate-500">{kpi.note}</p>}
+              {kpi.note && <p className="mt-0.5 text-[10px] leading-none text-slate-500">{kpi.note}</p>}
             </div>
           </li>
         )
