@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, FileSearch, MoreHorizontal } from 'lucide-react'
 import { TablePagination } from '@/components/table-pagination'
-import { fmt } from '../data'
+import { fmt, fmtUsd } from '../data'
 import type { ConditionStatus, CxcStatus, ListSale } from '../list-data'
 import { CONDITION_STYLE } from './status'
 import SaleDrawer from './SaleDrawer'
@@ -50,6 +50,7 @@ export default function ResultadosTable({ rows, total, tab, tabs, onTabChange }:
   const totalPages = Math.max(1, Math.ceil(rows.length / pageSize))
   const current = Math.min(page, totalPages)
   const visible = rows.slice((current - 1) * pageSize, current * pageSize)
+  const filteredTotal = rows.reduce((sum, row) => sum + row.amount, 0)
   const [inspected, setInspected] = useState<ListSale | null>(null)
   const open = (ref: string) => router.push(`/ventas-verificadas/${ref}`)
   const closeDrawer = useCallback(() => setInspected(null), [])
@@ -158,8 +159,12 @@ export default function ResultadosTable({ rows, total, tab, tabs, onTabChange }:
         </table>
       </div>
 
-      <footer className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 md:flex-row md:items-center md:justify-between">
-        <p className="text-xs text-slate-500">Mostrando <span className="tabular-nums">{rows.length ? (current - 1) * pageSize + 1 : 0}–{Math.min(current * pageSize, rows.length)}</span> de <span className="tabular-nums">{rows.length}</span> registros</p>
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-4">
+        <p className="whitespace-nowrap text-xs text-slate-500">
+          Mostrando <span className="tabular-nums">{rows.length ? (current - 1) * pageSize + 1 : 0}–{Math.min(current * pageSize, rows.length)}</span> de <span className="tabular-nums">{rows.length}</span> registros
+          <span aria-hidden="true" className="mx-1.5 text-slate-300">·</span>
+          <span className="font-medium text-slate-600">Total filtrado: <span className="font-semibold text-slate-800 tabular-nums">{fmtUsd(filteredTotal)}</span></span>
+        </p>
         <TablePagination page={current} totalPages={totalPages} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1) }} />
       </footer>
 
