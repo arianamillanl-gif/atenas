@@ -15,11 +15,13 @@ export type Filters = {
   condicion: string
   integracion: string
   cxc: string
+  linea: string
 }
 
-export const EMPTY_FILTERS: Filters = { cliente: '', ref: '', servicio: '', responsable: '', desde: '', hasta: '', condicion: '', integracion: '', cxc: '' }
+export const EMPTY_FILTERS: Filters = { cliente: '', ref: '', servicio: '', responsable: '', desde: '', hasta: '', condicion: '', integracion: '', cxc: '', linea: '' }
 
 const CLIENT_OPTIONS = [...new Set(LIST_SALES.map((s) => s.client))].sort()
+const BUSINESS_LINE_OPTIONS = [...new Set(LIST_SALES.map((s) => s.unit))].sort((a, b) => a.localeCompare(b, 'es'))
 const control = 'h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:border-[#1E2B58]/40 focus:ring-2 focus:ring-[#1E2B58]/15'
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
@@ -66,7 +68,8 @@ export default function FiltrosAvanzados({ onSearch, activeCount }: { onSearch: 
           <Field id="f-cond" label="Estado de condiciones"><Select id="f-cond" value={draft.condicion} onChange={set('condicion')} options={['Sin Condiciones', 'En Borrador', 'Por aprobar', 'Vigente', 'Rechazada']} /></Field>
           <Field id="f-int" label="Estado de integración"><Select id="f-int" value={draft.integracion} onChange={set('integracion')} options={['Pendiente', 'Sincronizado', 'Error']} /></Field>
           <Field id="f-cxc" label="Preparación de CxC"><Select id="f-cxc" value={draft.cxc} onChange={set('cxc')} options={['No iniciada', 'En preparación', 'Lista para generar', 'Generada', 'Bloqueada']} /></Field>
-          <div className="flex items-end justify-end gap-2 sm:col-span-2 lg:col-span-3">
+          <Field id="f-linea" label="Línea / Área de negocio"><Select id="f-linea" value={draft.linea} onChange={set('linea')} options={BUSINESS_LINE_OPTIONS} placeholder="Todas" /></Field>
+          <div className="flex items-end justify-end gap-2 sm:col-span-2 lg:col-span-2">
             <button type="button" onClick={() => { setDraft(EMPTY_FILTERS); onSearch(EMPTY_FILTERS) }} className="h-10 rounded-full px-4 text-[13px] font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800">Limpiar</button>
             <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-full bg-[#1E2B58] px-6 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#16203F]"><Search size={15} aria-hidden="true" />Buscar</button>
           </div>
