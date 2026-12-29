@@ -19,6 +19,7 @@ function matches(sale: ListSale, f: Filters) {
     && (!f.condicion || sale.condition === f.condicion)
     && (!f.integracion || sale.integration === f.integracion)
     && (!f.cxc || sale.cxc === f.cxc)
+    && (!f.linea || sale.unit === f.linea)
 }
 
 export default function VentasListModule() {
@@ -75,7 +76,7 @@ export default function VentasListModule() {
             </div>
           </div>
 
-          <KpiGrid sales={LIST_SALES} />
+          <KpiGrid sales={filtered} />
           <FiltrosAvanzados activeCount={activeCount} onSearch={(f) => { setFilters(f); setTableKey((k) => k + 1) }} />
           <ResultadosTable key={tableKey} rows={rows} total={LIST_SALES.length} tab={tab} tabs={tabs} onTabChange={setTab} />
         </div>
