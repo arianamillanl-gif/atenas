@@ -78,7 +78,7 @@ export default function VentasListModule() {
 
           <KpiGrid sales={filtered} />
           <FiltrosAvanzados activeCount={activeCount} onSearch={(f) => { setFilters(f); setTableKey((k) => k + 1) }} />
-          <ResultadosTable key={tableKey} rows={rows} total={LIST_SALES.length} tab={tab} tabs={tabs} onTabChange={setTab} />
+          <ResultadosTable key={tableKey} rows={rows} total={LIST_SALES.length} tab={tab} tabs={tabs} onTabChange={setTab} hasActiveFilters={activeCount > 0} />
         </div>
       </section>
     </main>
